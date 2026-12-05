@@ -1,49 +1,86 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { auth, ALLOWED, PEOPLE, personByEmail, $, esc, icon, today, daysBetween, getTheme, setTheme, chips, toast } from "./core.js";
 
-const ALLOWED = ["mawaddah.harnain@gmail.com", "m.akmal.sainorudin@gmail.com"];
+const START = "2026-09-06";
+const TABS = [["home", "Home"], ["tasks", "Tasks"], ["plans", "Plans"], ["bills", "Bills"], ["more", "More"]];
+const mods = {};
+let tab = "home", cleanup = null;
 
-const auth = getAuth(initializeApp(firebaseConfig));
-const $ = (id) => document.getElementById(id);
-
-function show(which) {
-  for (const id of ["loading", "login", "home"]) $(id).hidden = id !== which;
-}
-function say(text) { $("msg").textContent = text; }
+function show(which) { for (const id of ["loading", "login", "app"]) $(id).hidden = id !== which; }
+function say(t) { $("msg").textContent = t; }
 
 $("signin").addEventListener("click", async () => {
   say("");
   try {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
-    await signInWithPopup(auth, provider);
+    const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
+    await signInWithPopup(auth, p);
   } catch (e) {
-    const texts = {
+    const t = {
       "auth/popup-blocked": "Your browser blocked the sign-in window. Allow pop-ups for this site and try again.",
       "auth/popup-closed-by-user": "The sign-in window was closed. Try again.",
       "auth/cancelled-popup-request": "Try again.",
       "auth/unauthorized-domain": "This address is not allowed in Firebase yet. Tell Claude.",
       "auth/network-request-failed": "No connection. Check your internet and try again."
     };
-    say(texts[e.code] || "Could not sign in (" + (e.code || "unknown") + ").");
+    say(t[e.code] || "Could not sign in (" + (e.code || "unknown") + ").");
   }
 });
 
-$("signout").addEventListener("click", () => signOut(auth));
-
+let started = false;
 onAuthStateChanged(auth, async (user) => {
-  if (!user) { show("login"); return; }
+  if (!user) { started = false; if (cleanup) { cleanup(); cleanup = null; } show("login"); return; }
   const email = (user.email || "").toLowerCase();
   if (!user.emailVerified || !ALLOWED.includes(email)) {
-    await signOut(auth);
-    show("login");
-    say("This is a private app. That Google account is not allowed.");
-    return;
+    await signOut(auth); show("login"); say("This is a private app. That Google account is not allowed."); return;
   }
-  $("name").textContent = user.displayName || email;
-  $("email").textContent = email;
-  const photo = user.photoURL || "";
-  if (photo.startsWith("https://")) $("photo").src = photo;
-  show("home");
+  if (started) return; started = true;
+  for (const k of ["tasks", "plans", "bills", "more"]) { try { mods[k] = (await import("./" + k + ".js")).default; } catch (e) { /* not built yet */ } }
+  buildNav(); go(tab); show("app");
 });
+
+function buildNav() {
+  $("nav").innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}">${icon(k)}${l}</button>`).join("");
+  $("nav").onclick = (e) => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); };
+}
+
+function greet() {
+  const h = new Date().getHours();
+  return h >= 5 && h < 12 ? "Good Morning!" : h >= 12 && h < 17 ? "Good Afternoon!" : h >= 17 && h < 21 ? "Good Evening!" : "Good Night!";
+}
+
+function go(k) {
+  tab = k;
+  if (cleanup) { cleanup(); cleanup = null; }
+  [...$("nav").children].forEach((b) => b.classList.toggle("on", b.dataset.tab === k));
+  const view = $("view"), m = mods[k];
+  view.innerHTML = "";
+  if (k === "home") cleanup = home(view);
+  else if (m && m.render) cleanup = m.render(view) || null;
+  else if (k === "more") cleanup = moreFallback(view);
+  else view.innerHTML = `<h1>${esc(TABS.find((t) => t[0] === k)[1])}</h1><div class="card"><p class="muted">Coming soon. We will build this one next.</p></div>`;
+  const fab = m && m.fab;
+  $("fabwrap").innerHTML = fab ? `<button class="btn fab" aria-label="${esc(fab.label)}">${icon("plus")}</button>` : "";
+  if (fab) $("fabwrap").firstChild.onclick = fab.run;
+  $("app").classList.toggle("has-fab", !!fab);
+  window.scrollTo(0, 0);
+}
+
+function home(view) {
+  view.innerHTML = `<header class="hdr"><div class="gt">${greet()}</div><h1 class="nm">Akmal &amp; Mawaddah</h1></header>
+  <section class="hero"><div class="ph">${icon("cam")}</div><div class="big">${daysBetween(START, today())}</div><div class="hl">days together</div><div class="hs">Since 6 Sep 2026</div></section>
+  <h2>Today</h2><div class="card" id="todayBox"></div>`;
+  const box = $("todayBox");
+  if (mods.tasks && mods.tasks.mountToday) return mods.tasks.mountToday(box);
+  box.innerHTML = '<p class="muted">Tasks are coming soon.</p>';
+  return null;
+}
+
+function moreFallback(view) {
+  const me = personByEmail(auth.currentUser.email), t = getTheme();
+  view.innerHTML = `<h1>More</h1><div class="card"><b>${esc(PEOPLE[me].name)}</b><div class="meta">${esc(auth.currentUser.email)}</div></div>
+  <div class="card"><div class="fl">Theme</div>${chips("th", [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]], t)}</div>
+  <div class="card"><button class="btn ghost" id="out">Sign out</button></div>`;
+  $("th").onclick = (e) => { const b = e.target.closest(".pill"); if (b) { setTheme(b.dataset.v); toast("Theme changed"); } };
+  $("out").onclick = () => signOut(auth);
+  return null;
+}
