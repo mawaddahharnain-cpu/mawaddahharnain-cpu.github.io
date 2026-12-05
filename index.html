@@ -5,31 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Our planner</title>
+<script>try{var m=localStorage.getItem("theme")||"auto";document.documentElement.dataset.theme=(m==="dark"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light"}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main id="app">
-  <section id="loading" class="card center"><p class="muted">Loading…</p></section>
-
-  <section id="login" class="card center" hidden>
+<div id="loading" class="splash"><p class="muted">Loading…</p></div>
+<div id="login" class="splash" hidden>
+  <div class="card center">
     <h1>Our planner</h1>
     <p class="muted">Just for the two of us</p>
     <button id="signin" class="btn">Sign in with Google</button>
     <p id="msg" class="msg" role="alert"></p>
-  </section>
-
-  <section id="home" class="card" hidden>
-    <div class="who">
-      <img id="photo" alt="" width="46" height="46" referrerpolicy="no-referrer">
-      <div><b id="name"></b><div id="email" class="muted"></div></div>
-    </div>
-    <p>You’re in. Login works.</p>
-    <button id="signout" class="btn ghost">Sign out</button>
-  </section>
-</main>
+  </div>
+</div>
+<div id="app" hidden>
+  <main id="view"></main>
+  <div id="fabwrap"></div>
+  <nav id="nav" aria-label="Main"></nav>
+</div>
+<div class="shade" id="shade"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="dlg" id="dlg"></div>
+<div class="toast" id="toast" role="status"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>
