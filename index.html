@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Our planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section id="loading" class="card center"><p class="muted">Loading…</p></section>
+
+  <section id="login" class="card center" hidden>
+    <h1>Our planner</h1>
+    <p class="muted">Just for the two of us</p>
+    <button id="signin" class="btn">Sign in with Google</button>
+    <p id="msg" class="msg" role="alert"></p>
+  </section>
+
+  <section id="home" class="card" hidden>
+    <div class="who">
+      <img id="photo" alt="" width="46" height="46" referrerpolicy="no-referrer">
+      <div><b id="name"></b><div id="email" class="muted"></div></div>
+    </div>
+    <p>You’re in. Login works.</p>
+    <button id="signout" class="btn ghost">Sign out</button>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
