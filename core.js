@@ -86,10 +86,10 @@ document.addEventListener("click", (e) => {
 
 /* ---- swipe left to delete, double tap to edit (rows are .swc with data-id) ---- */
 export function gestures(root, h) {
-  let el = null, x0 = 0, y0 = 0, dx = 0, moved = false, vert = false, last = 0, lastId = "";
+  let el = null, x0 = 0, y0 = 0, dx = 0, moved = false, vert = false, last = 0, lastId = "", onBtn = false;
   root.addEventListener("touchstart", (e) => {
-    if (e.target.closest("button,a,input,select,textarea")) { el = null; return; }
     el = e.target.closest(".swc"); if (!el) return;
+    onBtn = !!e.target.closest("button,a,input,select,textarea");
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; moved = false; vert = false;
   }, { passive: true });
   root.addEventListener("touchmove", (e) => {
@@ -105,7 +105,7 @@ export function gestures(root, h) {
     r.classList.remove("drag"); const c = r.firstElementChild; c.style.transition = "transform .2s"; c.style.transform = "";
     const id = r.dataset.id;
     if (dx < -70) { last = 0; h.del && h.del(id); }
-    else if (!moved && !vert) { const n = Date.now(); if (n - last < 320 && lastId === id) { last = 0; h.edit && h.edit(id); } else { last = n; lastId = id; } }
+    else if (!moved && !vert && !onBtn) { const n = Date.now(); if (n - last < 320 && lastId === id) { last = 0; h.edit && h.edit(id); } else { last = n; lastId = id; } }
   });
   root.addEventListener("dblclick", (e) => { const r = e.target.closest(".swc"); if (r && !e.target.closest("button")) h.edit && h.edit(r.dataset.id); });
 }
