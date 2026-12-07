@@ -1,0 +1,178 @@
+import { collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { auth, db, PEOPLE, myKey, $, esc, meta, icon, today, iso, parse, dayLabel, openSheet, closeSheet, confirmBox, toast, gestures, field, getTheme, setTheme } from "./core.js";
+
+const ncol = collection(db, "notes"), bcol = collection(db, "bucket"), rcol = collection(db, "recipes"), ecol = collection(db, "events");
+let sub = "", lead = 3, notes = [], bucket = [], recipes = [], events = [], photos = { akmal: "", mawa: "" };
+const fail = () => toast("Could not save. Check your connection.");
+const svg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const P = {
+  note: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  cup: '<path d="M5 8h12v6a5 5 0 01-5 5h-2a5 5 0 01-5-5zM17 10h2a2 2 0 010 4h-2"/>', heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>',
+  cake: '<path d="M4 20h16v-6H4zM6 14v-3h12v3M12 11V8M12 5v1"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'
+};
+const cms = (t) => (t && t.toMillis ? t.toMillis() : 1e15);
+
+if (!document.getElementById("more-css")) {
+  const s = document.createElement("style"); s.id = "more-css";
+  s.textContent = `.mrow{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--hl)}.mrow:last-child{border:0}.mrow .t{flex:1;min-width:0}.mrow b{display:block;font-weight:700}
+.mtap{cursor:pointer}.mhead{display:flex;align-items:center;gap:10px;margin:6px 0 14px}.mhead h1{margin:0}
+select.in{padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px}
+.thumb{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--cb)}.in.tall{height:170px;padding:12px 14px;line-height:1.4;resize:none}
+.pill.ok{background:var(--ok);border-color:var(--ok);color:#fff}`;
+  document.head.appendChild(s);
+}
+
+function compress(file, max) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const s = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = max; c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, max, max); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.82)); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("bad image")); };
+    img.src = url;
+  });
+}
+function pickPhoto(docId) {
+  const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/*";
+  fi.onchange = async () => { const f = fi.files[0]; if (!f) return; try { const data = await compress(f, 480); await setDoc(doc(db, "photos", docId), { data, by: myKey(), at: serverTimestamp() }); toast("Photo saved"); } catch (e) { fail(); } };
+  fi.click();
+}
+async function backup() {
+  try {
+    const out = {};
+    for (const c of ["tasks", "bills", "payments", "spending", "savings", "work", "events", "activities", "notes", "bucket", "recipes"]) { const s = await getDocs(collection(db, c)); out[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
+    a.download = "kita-planner-backup-" + today() + ".json"; document.body.appendChild(a); a.click(); a.remove(); toast("Backup saved");
+  } catch (e) { toast("Could not make the backup"); }
+}
+
+/* ---- main page ---- */
+function mainHtml() {
+  const me = myKey(), email = (auth.currentUser && auth.currentUser.email) || "", th = getTheme();
+  const li = (k, ic, t, m) => `<div class="mrow mtap" data-sub="${k}"><div class="ico">${svg(P[ic])}</div><div class="t"><b>${t}</b><div class="meta">${esc(m)}</div></div></div>`;
+  const done = bucket.filter((b) => b.done).length;
+  return `<h1>More</h1><div class="card">${li("Notes", "note", "Notes", notes.length ? notes.length + " saved" : "Shared with Mawa")}${li("Bucketlist", "star", "Bucketlist", bucket.length + " wishes · " + done + " done")}${li("Recipes", "cup", "Recipes", recipes.length + " saved")}${li("Special days", "heart", "Special days", "Birthdays and anniversary")}</div>
+  <h2>Settings</h2><div class="card">
+  <div class="mrow"><div class="t"><b>Signed in with Google</b><div class="meta">${esc(email)}</div></div></div>
+  <div class="mrow"><div class="t"><b>Theme</b></div>${[["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => `<button class="pill ${th === v ? "on" : ""}" data-theme="${v}">${l}</button>`).join("")}</div>
+  <div class="mrow"><div class="t"><b>Remind me before bills</b></div><select class="in" style="width:120px" data-lead>${[1, 3, 7].map((n) => `<option value="${n}" ${lead === n ? "selected" : ""}>${n} day${n > 1 ? "s" : ""}</option>`).join("")}</select></div>
+  <div class="mrow"><div class="ico">${svg(P.cam)}</div><div class="t"><b>Profile pictures</b><div class="meta">Everyone can upload</div></div><button class="pill" data-pp>Change</button></div>
+  <div class="mrow"><div class="ico">${svg(P.cam)}</div><div class="t"><b>Wedding photo</b><div class="meta">Everyone can upload</div></div><button class="pill" data-wp>Change</button></div>
+  <div class="mrow"><div class="t"><b>Back up our data</b></div><button class="pill" data-backup>Export</button></div></div>
+  <div class="card"><button class="btn ghost" data-out>Sign out ${esc(PEOPLE[me] ? PEOPLE[me].name : "")}</button></div>`;
+}
+function ppSheet() {
+  const row = (k) => `<div class="mrow"><div style="width:44px;height:44px;display:grid;place-items:center">${photos[k] ? `<img class="thumb" alt="" src="${photos[k]}">` : `<div class="ico">${svg(P.cam)}</div>`}</div><div class="t"><b>${PEOPLE[k].name}</b></div><button class="pill" data-pk="${k}">Change</button></div>`;
+  openSheet(`<h3>Profile pictures</h3>${row("akmal")}${row("mawa")}<div class="acts"><button class="btn ghost" data-close>Close</button></div>`);
+  $("sheet").querySelectorAll("[data-pk]").forEach((b) => (b.onclick = () => pickPhoto(b.dataset.pk)));
+}
+
+/* ---- sub pages ---- */
+function head(t) { return `<div class="mhead"><button class="pill" data-back aria-label="Back">‹</button><h1>${esc(t)}</h1></div>`; }
+function notesHtml() {
+  const L = notes.slice().sort((a, b) => cms(b.updatedAt || b.createdAt) - cms(a.updatedAt || a.createdAt));
+  return head("Notes") + (L.length ? `<div class="card">${L.map((n) => `<div class="swc" data-id="${esc(n.id)}"><div class="row mtap" data-open><div class="ico">${svg(P.note)}</div><div class="t"><b>${esc(n.title || "Untitled")}</b>${meta(PEOPLE[n.by] ? PEOPLE[n.by].name : "", (n.body || "").split("\n")[0].slice(0, 50))}</div></div></div>`).join("")}<div class="hint">Tap to open · Swipe left to remove</div></div>` : '<div class="card"><p class="muted">No notes yet. Tap the + button to write one for both of you.</p></div>');
+}
+function noteForm(n) {
+  const e = n || {};
+  openSheet(`<h3>${n ? "Note" : "New note"}</h3>${field("Title", `<input class="in" id="n_t" maxlength="80" value="${esc(e.title || "")}">`)}${field("Note", `<textarea class="in tall" id="n_b" maxlength="3000">${esc(e.body || "")}</textarea>`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="n_s">Save</button></div>`);
+  $("n_s").onclick = () => {
+    const title = $("n_t").value.trim(), body = $("n_b").value.trim(); if (!title && !body) { toast("Write something first"); return; }
+    closeSheet();
+    if (n) updateDoc(doc(db, "notes", n.id), { title, body, updatedAt: serverTimestamp() }).then(() => toast("Note saved")).catch(fail);
+    else addDoc(ncol, { title, body, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Note saved")).catch(fail);
+  };
+}
+function bucketHtml() {
+  const row = (b) => `<div class="swc" data-id="${esc(b.id)}"><div class="row ${b.done ? "done-t" : ""}"><button class="chk ${b.done ? "done" : ""}" data-tick aria-label="Done">${icon("tick")}</button><div class="t"><b>${esc(b.title)}</b>${b.done && PEOPLE[b.doneBy] ? meta("Done by " + PEOPLE[b.doneBy].name) : ""}</div></div></div>`;
+  const open = bucket.filter((b) => !b.done).sort((a, b) => cms(a.createdAt) - cms(b.createdAt)), done = bucket.filter((b) => b.done).sort((a, b) => cms(b.doneAt) - cms(a.doneAt));
+  if (!bucket.length) return head("Bucketlist") + '<div class="card"><p class="muted">No wishes yet. Tap the + button to add your first one.</p></div>';
+  return head("Bucketlist") + (open.length ? `<div class="card">${open.map(row).join("")}</div>` : "") + (done.length ? `<h2>Done</h2><div class="card">${done.map(row).join("")}</div>` : "") + '<div class="hint">Swipe left to remove · Double tap to edit</div>';
+}
+function bucketForm(b) {
+  openSheet(`<h3>${b ? "Edit wish" : "New wish"}</h3>${field("Wish", `<input class="in" id="b_t" maxlength="120" placeholder="Something we want to do together" value="${esc(b ? b.title : "")}">`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="b_s">Save</button></div>`);
+  $("b_s").onclick = () => {
+    const title = $("b_t").value.trim(); if (!title) { toast("Add a wish first"); return; }
+    closeSheet();
+    if (b) updateDoc(doc(db, "bucket", b.id), { title }).then(() => toast("Wish updated")).catch(fail);
+    else addDoc(bcol, { title, done: false, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Wish added")).catch(fail);
+  };
+}
+function recipesHtml() {
+  const L = recipes.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  return head("Recipes") + (L.length ? `<div class="card">${L.map((r) => `<div class="swc" data-id="${esc(r.id)}"><div class="row mtap" data-open><div class="ico">${svg(P.cup)}</div><div class="t"><b>${esc(r.name)}</b>${meta((r.ingredients || "").split("\n")[0].slice(0, 50))}</div></div></div>`).join("")}<div class="hint">Tap to open · Swipe left to remove</div></div>` : '<div class="card"><p class="muted">No recipes yet. Tap the + button to save one.</p></div>');
+}
+function recipeForm(r) {
+  const e = r || {};
+  openSheet(`<h3>${r ? "Recipe" : "New recipe"}</h3>${field("Name", `<input class="in" id="r_n" maxlength="80" value="${esc(e.name || "")}">`)}${field("Ingredients", `<textarea class="in tall" id="r_i" maxlength="2000" style="height:120px">${esc(e.ingredients || "")}</textarea>`)}${field("Steps", `<textarea class="in tall" id="r_s" maxlength="3000">${esc(e.steps || "")}</textarea>`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="r_save">Save</button></div>`);
+  $("r_save").onclick = () => {
+    const name = $("r_n").value.trim(); if (!name) { toast("Add a name first"); return; }
+    const data = { name, ingredients: $("r_i").value.trim(), steps: $("r_s").value.trim() };
+    closeSheet();
+    if (r) updateDoc(doc(db, "recipes", r.id), data).then(() => toast("Recipe saved")).catch(fail);
+    else addDoc(rcol, { ...data, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Recipe saved")).catch(fail);
+  };
+}
+function specialHtml() {
+  const td = parse(today()), NM = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
+  const L = events.filter((e) => e.yr && e.date).map((e) => { let d = parse(e.date); d = new Date(td.getFullYear(), d.getMonth(), d.getDate()); if (d < td) d = new Date(td.getFullYear() + 1, d.getMonth(), d.getDate()); return { e, d, n: Math.round((d - td) / 864e5) }; }).sort((a, b) => a.d - b.d);
+  return head("Special days") + (L.length ? `<div class="card">${L.map(({ e, d, n }) => `<div class="mrow mtap" data-day="${esc(iso(d))}"><div class="ico">${svg(e.icon === "cake" ? P.cake : P.heart)}</div><div class="t"><b>${esc(e.title)}</b>${meta(dayLabel(iso(d)), NM[e.who], n === 0 ? "Today" : "in " + n + " day" + (n > 1 ? "s" : ""))}</div></div>`).join("")}</div>` : '<div class="card"><p class="muted">Nothing here yet. In Calendar, add an event and choose “Every year”. Birthdays and your anniversary will show here.</p></div>');
+}
+
+/* ---- the tab ---- */
+const SUBS = { Notes: notesHtml, Bucketlist: bucketHtml, Recipes: recipesHtml, "Special days": specialHtml };
+const fabRun = () => (sub === "Notes" ? noteForm() : sub === "Bucketlist" ? bucketForm() : sub === "Recipes" ? recipeForm() : null);
+const hasFab = () => sub === "Notes" || sub === "Bucketlist" || sub === "Recipes";
+function draw(root) {
+  root.innerHTML = sub ? SUBS[sub]() : mainHtml();
+  const w = $("fabwrap");
+  w.innerHTML = hasFab() ? `<button class="btn fab" aria-label="Add">${icon("plus")}</button>` : "";
+  if (hasFab()) w.firstChild.onclick = fabRun;
+  $("app").classList.toggle("has-fab", hasFab());
+}
+function render(view) {
+  sub = "";
+  view.innerHTML = '<div id="mw"></div>';
+  const root = $("mw"), redraw = () => draw(root);
+  const offs = [
+    onSnapshot(ncol, (s) => { notes = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
+    onSnapshot(bcol, (s) => { bucket = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
+    onSnapshot(rcol, (s) => { recipes = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
+    onSnapshot(ecol, (s) => { events = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (sub === "Special days") redraw(); }, () => {}),
+    onSnapshot(doc(db, "settings", "app"), (s) => { lead = (s.exists() && s.data().lead) || 3; if (!sub && !document.activeElement.matches("select")) redraw(); }, () => {}),
+    onSnapshot(doc(db, "photos", "akmal"), (s) => { photos.akmal = s.exists() ? s.data().data || "" : ""; }, () => {}),
+    onSnapshot(doc(db, "photos", "mawa"), (s) => { photos.mawa = s.exists() ? s.data().data || "" : ""; }, () => {})
+  ];
+  redraw();
+  root.addEventListener("click", async (e) => {
+    const t = e.target;
+    const sb = t.closest("[data-sub]"); if (sb) { sub = sb.dataset.sub; draw(root); window.scrollTo(0, 0); return; }
+    if (t.closest("[data-back]")) { sub = ""; draw(root); return; }
+    const th = t.closest("[data-theme]"); if (th) { setTheme(th.dataset.theme); draw(root); toast("Theme changed"); return; }
+    if (t.closest("[data-pp]")) { ppSheet(); return; }
+    if (t.closest("[data-wp]")) { pickPhoto("wedding"); return; }
+    if (t.closest("[data-backup]")) { backup(); return; }
+    if (t.closest("[data-out]")) { signOut(auth); return; }
+    const dy = t.closest("[data-day]"); if (dy) { window.dispatchEvent(new CustomEvent("nav", { detail: { tab: "plans", seg: "Calendar", day: dy.dataset.day } })); return; }
+    const row = t.closest("[data-id]"); if (!row) return;
+    const id = row.dataset.id;
+    if (sub === "Bucketlist" && t.closest("[data-tick]")) {
+      const b = bucket.find((x) => x.id === id); if (!b) return;
+      updateDoc(doc(db, "bucket", id), b.done ? { done: false, doneBy: null, doneAt: null } : { done: true, doneBy: myKey(), doneAt: serverTimestamp() }).catch(fail); return;
+    }
+    if (t.closest("button")) return;
+    if (sub === "Notes" && t.closest("[data-open]")) { const n = notes.find((x) => x.id === id); if (n) noteForm(n); }
+    if (sub === "Recipes" && t.closest("[data-open]")) { const r = recipes.find((x) => x.id === id); if (r) recipeForm(r); }
+  });
+  root.addEventListener("change", (e) => { const s = e.target.closest("[data-lead]"); if (s) setDoc(doc(db, "settings", "app"), { lead: Number(s.value) }, { merge: true }).then(() => toast("Reminder saved")).catch(fail); });
+  gestures(root, {
+    del: async (id) => {
+      const map = { Notes: ["notes", notes, "title", "Remove this note?"], Bucketlist: ["bucket", bucket, "title", "Remove this wish?"], Recipes: ["recipes", recipes, "name", "Remove this recipe?"] }[sub]; if (!map) return;
+      const it = map[1].find((x) => x.id === id); if (!it) return;
+      if (await confirmBox({ title: map[3], msg: `“${it[map[2]] || "Untitled"}” will be removed for both of you.` })) deleteDoc(doc(db, map[0], id)).then(() => toast("Removed")).catch(fail);
+    },
+    edit: (id) => { if (sub === "Bucketlist") { const b = bucket.find((x) => x.id === id); if (b) bucketForm(b); } }
+  });
+  return () => offs.forEach((f) => f && f());
+}
+
+export default { render, get fab() { return hasFab() ? { label: "Add", run: fabRun } : null; } };
