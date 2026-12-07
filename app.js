@@ -41,8 +41,10 @@ onAuthStateChanged(auth, async (user) => {
     await signOut(auth); show("login"); say("This is a private app. That Google account is not allowed."); return;
   }
   if (started) return; started = true;
+  try {
   for (const k of ["tasks", "plans", "bills", "more", "home"]) { try { mods[k] = (await import("./" + k + ".js")).default; } catch (e) { console.error(k, e); const b = document.getElementById("errbox") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "errbox", style: "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b3261e;color:#fff;font:12px monospace;padding:10px;border-radius:10px;white-space:pre-wrap" })); b.textContent += "Could not load " + k + ".js: " + (e && e.message) + "\n"; } }
   buildNav(); go(tab); show("app"); setTimeout(() => import("./push.js").then((p) => p.refreshPush()).catch(() => {}), 3000);
+  } catch (e) { started = false; show("login"); say("Signed in, but the app failed to open: " + (e && e.message || e)); console.error(e); }
 });
 
 function buildNav() {
