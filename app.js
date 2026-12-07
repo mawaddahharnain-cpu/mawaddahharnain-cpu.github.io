@@ -1,6 +1,12 @@
 import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { auth, ALLOWED, PEOPLE, personByEmail, $, esc, icon, today, daysBetween, getTheme, setTheme, chips, toast } from "./core.js";
 
+/* shows any hidden error as a red box, so we can see what is wrong */
+(function () {
+  const show = (m) => { try { let d = document.getElementById("errbox"); if (!d) { d = document.createElement("div"); d.id = "errbox"; d.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b3261e;color:#fff;font:12px/1.4 monospace;padding:10px;border-radius:10px;max-height:40vh;overflow:auto;white-space:pre-wrap"; document.body.appendChild(d); } d.textContent += String(m).slice(0, 300) + "\n"; } catch (e) { /* ignore */ } };
+  window.addEventListener("error", (e) => show("Error: " + e.message + " (" + String(e.filename || "").split("/").pop() + ":" + e.lineno + ")"));
+  window.addEventListener("unhandledrejection", (e) => show("Problem: " + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
+})();
 const START = "2026-09-06";
 const TABS = [["home", "Home"], ["tasks", "Tasks"], ["plans", "Plans"], ["bills", "Bills"], ["more", "More"]];
 const mods = {};
@@ -35,7 +41,7 @@ onAuthStateChanged(auth, async (user) => {
     await signOut(auth); show("login"); say("This is a private app. That Google account is not allowed."); return;
   }
   if (started) return; started = true;
-  for (const k of ["tasks", "plans", "bills", "more", "home"]) { try { mods[k] = (await import("./" + k + ".js")).default; } catch (e) { /* not built yet */ } }
+  for (const k of ["tasks", "plans", "bills", "more", "home"]) { try { mods[k] = (await import("./" + k + ".js")).default; } catch (e) { console.error(k, e); const b = document.getElementById("errbox") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "errbox", style: "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b3261e;color:#fff;font:12px monospace;padding:10px;border-radius:10px;white-space:pre-wrap" })); b.textContent += "Could not load " + k + ".js: " + (e && e.message) + "\n"; } }
   buildNav(); go(tab); show("app"); setTimeout(() => import("./push.js").then((p) => p.refreshPush()).catch(() => {}), 3000);
 });
 
