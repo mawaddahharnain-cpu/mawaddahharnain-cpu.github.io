@@ -3,6 +3,7 @@ import { db, myKey, esc, meta, icon, today, openSheet, closeSheet, confirmBox, t
 
 const bcol = collection(db, "bills"), pcol = collection(db, "payments"), scol = collection(db, "spending"), gcol = collection(db, "savings");
 const openG = new Set();
+let redrawNow = null;
 let lead = 3, bills = [], pays = {}, spend = [], goals = [], seg = "Bills", month = today().slice(0, 7);
 const fail = () => toast("Could not save. Check your connection.");
 const MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -53,6 +54,9 @@ if (!document.getElementById("bills-css2")) {
 .lg{font-size:13px;color:var(--mu)}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px}
 .add{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--tint);color:var(--ac);border-radius:999px;padding:8px;font:700 13px 'DM Sans',sans-serif;flex:none;width:34px;height:34px;justify-content:center}.add svg{width:18px;height:18px;stroke-width:2.2}.bar.po i{background:#6b7bea}.pnum{flex:none;width:22px;height:22px;border-radius:50%;background:var(--hl);color:var(--mu);font-size:12px;font-weight:700;display:inline-grid;place-items:center;margin-right:8px}.pnum.n1{background:var(--ac);color:#fff}
 .swc .ch{gap:8px}
+.tiles9{display:grid;gap:10px}.swc.t9w{border:0;border-radius:20px}.t9{border-radius:20px;padding:14px;background:var(--tint);border:1px solid var(--cb)}.t9 .ch{gap:8px}.t9 .ch b{font-weight:700;min-width:0}.t9 .gl{text-align:center;margin:6px 0 10px}.t9 .gl small{display:block;font-size:12px;color:var(--mu)}.t9 .gl b{font:600 28px Fraunces,Georgia,serif}
+.bar.b7{display:flex;height:8px;margin:0 0 10px}.bar.b7 i{flex:none;border-radius:0}.bar.b7 i.u{background:#eab3c7}
+.t9 .two9{display:grid;grid-template-columns:1fr 1fr;gap:8px}.t9 .two9 div{background:var(--card);border-radius:14px;padding:8px 10px;text-align:center}.t9 .two9 small{display:block;font-size:11.5px;color:var(--mu)}.t9 .two9 b{font-size:15px;white-space:nowrap}.t9 .two9 .bl b{color:var(--ac)}.t9 .two9 .bl b.neg{color:#c4416f}
 .opr{width:100%;border:0;background:none;padding:0;text-align:start;display:flex;align-items:center;gap:10px;font:inherit;color:var(--tx);cursor:pointer}.opr .t{flex:1;min-width:0}.opr .t b{display:block;font-weight:700}.opr .oam{font:600 19px Fraunces,Georgia,serif;white-space:nowrap}.opr>svg{width:18px;height:18px;color:var(--mu);transition:.2s;flex:none}.opr[aria-expanded=true]>svg{transform:rotate(180deg)}
 .odt{display:none;margin-top:10px;background:var(--tint);border-radius:14px;padding:6px 12px}.odt.on{display:block}.odt .dl{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:6px 0;border-bottom:1px solid var(--hl)}.odt .dl:nth-last-child(2){border:0;font-weight:700}.odt .dl span:last-child{white-space:nowrap}.oac{display:flex;justify-content:flex-end;padding:6px 0}
 .ch .acts2{display:flex;gap:8px;align-items:center}.add.ghost{background:var(--hl);color:var(--mu)}
@@ -175,10 +179,10 @@ function savingsHtml() {
   const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
   const byAdded = (a, b) => (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 1e15) - (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 1e15);
   const row = (g) => {
-    const sv = Number(g.saved || 0), us = Number(g.used || 0), tg = Number(g.target || 0), done = tg > 0 && sv + us >= tg, op = openG.has(g.id);
+    const sv = Number(g.saved || 0), us = Number(g.used || 0), tg = Number(g.target || 0), done = tg > 0 && sv + us >= tg;
     const when = g.tdate ? MN[Number(g.tdate.slice(5, 7)) - 1] + " " + g.tdate.slice(0, 4) : "";
-    const dl = (a, b) => `<div class="dl"><span>${a}</span><span>${b}</span></div>`;
-    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:12px 0"><div class="opr" data-op role="button" tabindex="0" aria-expanded="${op}"><span class="t"><b>${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px">Goal reached!</span>' : ""}</b>${when ? `<span class="meta">${when}</span>` : ""}</span><span class="oam">${money(sv)}</span>${svg("chev")}</div><div class="odt ${op ? "on" : ""}">${dl("Target", money(tg))}${dl("Money put in", money(sv + us))}${dl("Paid out", us > 0 ? "− " + money(us) : "–")}${dl("Balance", money(sv))}<div class="oac">${AB(g)}</div></div></div></div>`;
+    const w = (v) => (tg > 0 ? Math.max(0, Math.min(100, (v / tg) * 100)) : 0);
+    return `<div class="swc t9w" data-id="${esc(g.id)}"><div class="t9"><div class="ch"><b>${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px">Goal reached!</span>' : ""}</b>${AB(g)}</div><div class="gl"><small>Goal${when ? " · " + when : ""}</small><b>${money(tg)}</b></div><div class="bar b7"><i class="a" style="width:${w(sv)}%"></i><i class="u" style="width:${w(us)}%"></i></div><div class="two9"><div class="bl"><small>Balance</small><b class="${sv < 0 ? "neg" : ""}">${money(sv)}</b></div><div><small>Used</small><b>${us > 0 ? money(us) : "–"}</b></div></div></div></div>`;
   };
   let n = 0;
   const prow = (g) => {
@@ -188,7 +192,7 @@ function savingsHtml() {
   };
   const sv = goals.filter((x) => x.kind !== "p").sort(byName), po = goals.filter((x) => x.kind === "p").sort(byAdded);
   const open = po.filter((g) => !(Number(g.target) > 0 && Number(g.saved || 0) >= Number(g.target))), fin = po.filter((g) => !open.includes(g));
-  return (sv.length ? `<h2>Reserve</h2><div class="card">${sv.map(row).join("")}</div>` : "") + (po.length ? `<h2>Debt</h2><div class="card">${open.concat(fin).map(prow).join("")}</div>` : "") + '<div class="hint">Swipe left to remove · Double tap to edit</div>';
+  return (sv.length ? `<h2>Reserve</h2><div class="tiles9">${sv.map(row).join("")}</div>` : "") + (po.length ? `<h2>Debt</h2><div class="card">${open.concat(fin).map(prow).join("")}</div>` : "") + '<div class="hint">Swipe left to remove · Double tap to edit</div>';
 }
 
 function draw(root) {
@@ -373,23 +377,24 @@ const rangeLabel = (g) => (!g.tdate ? "" : g.tend && g.tend !== g.tdate ? `${due
 const tripDaysN = (g) => (g.tdate && g.tend && g.tend >= g.tdate ? Math.min(30, Math.round((new Date(g.tend) - new Date(g.tdate)) / 864e5) + 1) : 1);
 const cloneTrip = (g) => { const t = g.trip || {}; return { bk: (t.bk || []).map((b) => ({ ...b })), days: (t.days || []).map((d) => ({ stops: (d.stops || []).map((s) => ({ ...s })) })) }; };
 function writeTrip(g, t) { g.trip = t; return updateDoc(doc(db, "savings", g.id), { trip: t }).catch(fail); }
-function applyBooked(g, b) {
-  const cost = Number(b.cost) || 0; if (!(cost > 0)) return;
-  const sref = doc(db, "spending", "trip_" + g.id + "_" + b.id), gref = doc(db, "savings", g.id);
-  if (b.done) {
-    const take = Math.min(cost, Math.max(0, Number(g.saved || 0))), rest = Math.round((cost - take) * 100) / 100;
-    b.fromRes = take;
-    if (take > 0) { g.saved = Number(g.saved || 0) - take; g.used = Number(g.used || 0) + take; updateDoc(gref, { saved: increment(-take), used: increment(take) }).catch(fail); }
-    if (rest > 0) setDoc(sref, { name: b.name || TI[b.k][1], amount: rest, category: b.k === "hotel" || b.k === "other" ? "Household" : "Transport", paidBy: myKey(), detail: g.name, date: today(), src: "trip", createdBy: myKey(), createdAt: serverTimestamp() }).catch(fail);
-  } else {
-    const back = Number(b.fromRes) || 0; b.fromRes = 0;
-    if (back > 0) { g.saved = Number(g.saved || 0) + back; g.used = Math.max(0, Number(g.used || 0) - back); updateDoc(gref, { saved: increment(back), used: increment(-back) }).catch(fail); }
-    deleteDoc(sref).catch(() => {});
-  }
+/* Bookings marked "Booked" are paid out of the reserve. "used" is always the total of booked costs,
+   and the balance (saved) moves by the difference, in one single write so both stay in step. */
+function syncTrip(g, t) {
+  const used = Math.round(t.bk.reduce((a, b) => a + (b.done ? Number(b.cost) || 0 : 0), 0) * 100) / 100;
+  const old = Number(g.used || 0), diff = Math.round((used - old) * 100) / 100;
+  t.bk.forEach((b) => { b.fromRes = b.done ? Number(b.cost) || 0 : 0; });
+  g.trip = t; g.used = used; g.saved = Math.round((Number(g.saved || 0) - diff) * 100) / 100;
+  const i = goals.findIndex((x) => x.id === g.id); if (i >= 0) goals[i] = g;
+  if (redrawNow) redrawNow();
+  // old app versions put part of a booking into Spending; remove those so nothing is counted twice
+  t.bk.forEach((b) => deleteDoc(doc(db, "spending", "trip_" + g.id + "_" + b.id)).catch(() => {}));
+  return updateDoc(doc(db, "savings", g.id), diff ? { trip: t, used, saved: increment(-diff) } : { trip: t, used }).catch(fail);
 }
 function tripSheet(id, di = 0) {
   const g = goals.find((x) => x.id === id); if (!g) return;
   const t = cloneTrip(g), n = Math.max(t.days.length, tripDaysN(g), 1);
+  const need = Math.round(t.bk.reduce((a, b) => a + (b.done ? Number(b.cost) || 0 : 0), 0) * 100) / 100;
+  if (need !== Math.round(Number(g.used || 0) * 100) / 100 || t.bk.some((b) => b.done && Number(b.fromRes || 0) !== (Number(b.cost) || 0))) syncTrip(g, t);
   di = Math.max(0, Math.min(di, n - 1));
   const bk = t.bk.slice().sort((a, b) => ((a.at || "9") < (b.at || "9") ? -1 : 1));
   const stops = ((t.days[di] || {}).stops || []).slice().sort((a, b) => ((a.t || "") < (b.t || "") ? -1 : 1));
@@ -397,7 +402,7 @@ function tripSheet(id, di = 0) {
   let dl = "";
   if (g.tdate) { const d = new Date(g.tdate + "T00:00:00"); d.setDate(d.getDate() + di); dl = d.toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" }); }
   const when = (at) => (at ? `${dueLabel(at.slice(0, 10))}${at.length > 10 ? ", " + time12(at.slice(11, 16)) : ""}` : "");
-  openSheet(`<div class="trh"><span class="tic">${svg("plane")}</span><div class="t"><b>${esc(g.name)}</b>${meta(rangeLabel(g))}</div>${left != null && left >= 0 ? `<div class="tleft"><b>${left}</b><span>${left === 0 ? "today" : "days to go"}</span></div>` : ""}</div>
+  openSheet(`<div class="trh"><span class="tic">${svg("plane")}</span><div class="t"><b>${esc(g.name)}</b>${meta(rangeLabel(g))}${meta("Balance " + money(g.saved || 0), "Used " + money(g.used || 0))}</div>${left != null && left >= 0 ? `<div class="tleft"><b>${left}</b><span>${left === 0 ? "today" : "days to go"}</span></div>` : ""}</div>
   <div class="tcard"><button class="shb" data-fold="t_bk"><span>Bookings</span>${svg("chev")}</button><div class="fold on" id="t_bk">
   ${bk.map((b) => `<div class="hrow"><span class="bi">${svg(TI[b.k] ? TI[b.k][0] : "pin")}</span><div class="t"><b>${esc(b.name || (TI[b.k] || ["", "Other"])[1])}</b>${meta(when(b.at), Number(b.cost) > 0 ? money(b.cost) : "", Number(b.fromRes) > 0 ? "From reserve" : "")}</div><button class="pill ${b.done ? "ok" : ""}" data-bdone="${esc(b.id)}">${b.done ? "Booked" : "Not yet"}</button><button class="xb" data-bdel="${esc(b.id)}" aria-label="Remove">${svg("trash")}</button></div>`).join("")}
   <div class="ch" style="margin-top:6px"><span></span><button class="add" data-badd aria-label="Add booking">${PLUS}</button></div></div></div>
@@ -409,8 +414,8 @@ function tripSheet(id, di = 0) {
   const sh = $("sheet"), on = (sel, fn) => sh.querySelectorAll(sel).forEach((el) => { el.onclick = () => fn(el); });
   on("[data-fold]", (el) => { el.classList.toggle("o"); $(el.dataset.fold).classList.toggle("on"); });
   on("[data-badd]", () => bookForm(id, di));
-  on("[data-bdone]", (el) => { const b = t.bk.find((x) => x.id === el.dataset.bdone); if (!b) return; b.done = !b.done; applyBooked(g, b); writeTrip(g, t); tripSheet(id, di); });
-  on("[data-bdel]", (el) => { const b = t.bk.find((x) => x.id === el.dataset.bdel); if (!b) return; if (b.done) { b.done = false; applyBooked(g, b); } t.bk = t.bk.filter((x) => x !== b); writeTrip(g, t); tripSheet(id, di); });
+  on("[data-bdone]", (el) => { const b = t.bk.find((x) => x.id === el.dataset.bdone); if (!b) return; b.done = !b.done; syncTrip(g, t); tripSheet(id, di); });
+  on("[data-bdel]", (el) => { const b = t.bk.find((x) => x.id === el.dataset.bdel); if (!b) return; t.bk = t.bk.filter((x) => x !== b); syncTrip(g, t); tripSheet(id, di); });
   on("[data-day]", (el) => tripSheet(id, parseInt(el.dataset.day, 10)));
   on("[data-dayadd]", () => { while (t.days.length < n + 1) t.days.push({ stops: [] }); writeTrip(g, t); tripSheet(id, n); });
   on("[data-sadd]", () => stopForm(id, di));
@@ -457,6 +462,7 @@ function render(view) {
   const root = $("bw");
   let tapTimer = null, lastEdit = 0, sx = 0;
   const redraw = () => draw(root);
+  redrawNow = redraw;
   const u1 = onSnapshot(bcol, (s) => { bills = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => toast("Could not load bills. Check your connection."));
   const u2 = onSnapshot(pcol, (s) => { pays = {}; s.docs.forEach((d) => { pays[d.id] = d.data(); }); redraw(); }, () => {});
   const u3 = onSnapshot(scol, (s) => { spend = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => toast("Could not load spending. Check your connection."));
