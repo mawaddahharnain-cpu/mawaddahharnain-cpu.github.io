@@ -99,11 +99,11 @@ function workForm(plan, entry) {
   const other = !!e.status && !BASE.includes(e.status), showDates = plan || edit;
   openSheet(`<h3>${edit ? "Edit plan" : plan ? "Plan ahead" : "Update today’s status"}</h3>
   ${field("Who", chips("w_who", edit ? [["akmal", "Akmal"], ["mawa", "Mawa"]] : [["akmal", "Akmal"], ["mawa", "Mawa"], ["both", "Both"]], e.who || me))}
-  ${field("Status", chips("w_s", [...BASE, "Others"].map((x) => [x, x]), e.status ? (other ? "Others" : e.status) : "Office") + `<input class="in" id="w_o" maxlength="40" placeholder="Write your own status" value="${esc(other ? e.status : "")}" style="display:${other ? "block" : "none"};margin-top:10px">`)}
+  ${field("Status", chips("w_s", [...BASE, "Others"].map((x) => [x, x]), e.status ? (other ? "Others" : e.status) : "Office") + `<input class="in" id="w_o" maxlength="40" value="${esc(other ? e.status : "")}" style="display:${other ? "block" : "none"};margin-top:10px">`)}
   ${edit ? "" : field("When", chips("w_when", [["today", "Today"], ["plan", "Plan ahead"]], plan ? "plan" : "today"))}
-  <div id="w_dates" style="display:${showDates ? "block" : "none"}"><div class="two">${field("From date", `<input class="in" id="w_f" type="date" value="${esc(e.from || addDays(td, 1))}">`)}${field("Until date (optional)", `<input class="in" id="w_u" type="date" value="${esc(e.until && e.until !== e.from ? e.until : "")}">`)}</div><div class="meta" style="margin:-6px 0 14px">Pick the dates once. Your status changes by itself on those days, and trips show in the calendar.</div></div>
+  <div id="w_dates" style="display:${showDates ? "block" : "none"}"><div class="two">${field("From date", `<input class="in" id="w_f" type="date" value="${esc(e.from || addDays(td, 1))}">`)}${field("Until date (optional)", `<input class="in" id="w_u" type="date" value="${esc(e.until && e.until !== e.from ? e.until : "")}">`)}</div></div>
   <div class="two">${field("Place (optional)", `<input class="in" id="w_p" maxlength="80" value="${esc(e.place || "")}">`)}${field("Time (optional)", `<input class="in" id="w_t" type="time" value="${esc(e.time || "")}">`)}</div>
-  ${field("Detail (optional)", `<textarea class="in ta" id="w_d" maxlength="160" placeholder="Like seminar or training">${esc(e.detail || "")}</textarea>`)}
+  ${field("Detail (optional)", `<textarea class="in ta" id="w_d" maxlength="160">${esc(e.detail || "")}</textarea>`)}
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="w_save">Save</button></div>`);
   $("sheet").onclick = (ev) => {
     const b = ev.target.closest(".chips .pill"); if (!b) return;
@@ -187,7 +187,7 @@ function eventForm(ev) {
   const e = ev || {}, edit = !!ev;
   openSheet(`<h3>${edit ? "Edit event" : "New event"}</h3>
   ${field("Who", chips("e_w", [["akmal", "Akmal"], ["mawa", "Mawa"], ["both", "Both"]], e.who || "both"))}
-  ${field("Event or appointment name", `<input class="in" id="e_n" maxlength="80" placeholder="Like Dental check-up" value="${esc(e.title || "")}">`)}
+  ${field("Event or appointment name", `<input class="in" id="e_n" maxlength="80" value="${esc(e.title || "")}">`)}
   ${field("Date", `<input class="in" id="e_d" type="date" value="${esc(e.date || (calM === today().slice(0, 7) ? today() : calM + "-01"))}">`)}
   <div class="two">${field("Place (optional)", `<input class="in" id="e_p" maxlength="80" value="${esc(e.place || "")}">`)}${field("Time (optional)", `<input class="in" id="e_t" type="time" value="${esc(e.time || "")}">`)}</div>
   ${field("Detail (optional)", `<input class="in" id="e_x" maxlength="160" value="${esc(e.detail || "")}">`)}
@@ -223,7 +223,7 @@ function actsHtml() {
 function actForm(a) {
   const e = a || {}, edit = !!a;
   openSheet(`<h3>${edit ? "Edit activity" : "New activity"}</h3>
-  ${field("Activity", `<input class="in" id="a_n" maxlength="100" placeholder="What shall we do?" value="${esc(e.title || "")}">`)}
+  ${field("Activity", `<input class="in" id="a_n" maxlength="100" value="${esc(e.title || "")}">`)}
   ${field("Place (optional)", `<input class="in" id="a_p" maxlength="80" value="${esc(e.place || "")}">`)}
   <div class="two">${field("Date (optional)", `<input class="in" id="a_d" type="date" value="${esc(e.date || "")}">`)}${field("Time (optional)", `<input class="in" id="a_t" type="time" value="${esc(e.time || "")}">`)}</div>
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="a_save">Save</button></div>`);
