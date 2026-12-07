@@ -138,7 +138,14 @@ function calHtml() {
   list += outs.map(([p, s]) => `<div class="row"><div class="ico" style="color:${OC[p]}">${svg("work")}</div><div class="t"><b>${esc(PEOPLE[p].name)} · ${esc(s.status)}</b>${wMeta(s)}</div></div>`).join("");
   return `<div class="card mnav" data-nav><div class="ch"><button class="pill" data-m="-1" aria-label="Earlier month">‹</button><b>${esc(monthName(calM))}</b><button class="pill" data-m="1" aria-label="Later month">›</button></div></div>
   <div class="card" data-nav><div class="cal">${cells}</div></div>
-  <h2>${esc(dayLabel(selDay))}</h2><div class="card">${list || '<p class="muted">Nothing on this day. Tap the + button to add an event.</p>'}</div>${evs.length ? '<div class="hint">Swipe left to delete · Double tap to edit</div>' : ""}`;
+  <h2>${esc(dayLabel(selDay))}</h2><div class="card">${list || '<p class="muted">Nothing on this day. Tap the + button to add an event.</p>'}</div>${evs.length ? '<div class="hint">Swipe left to delete · Double tap to edit</div>' : ""}${monthSummary()}`;
+}
+function monthSummary() {
+  const first = calM + "-01", last = calM + "-" + pad(new Date(Number(calM.slice(0, 4)), Number(calM.slice(5)), 0).getDate());
+  const items = events.filter((e) => e.date && e.date.slice(0, 7) === calM).map((e) => ({ d: e.date, t: e.time || "", ic: e.icon, who: e.who, title: e.title, sub: [NAMES[e.who], e.time, e.place].filter(Boolean).join(" · ") }));
+  work.filter((w) => OUT.has(w.status) && w.from <= last && (w.until || w.from) >= first).forEach((w) => items.push({ d: w.from < first ? first : w.from, t: "", ic: "work", who: w.who, title: (PEOPLE[w.who] ? PEOPLE[w.who].name : "") + " · " + w.status, sub: [range(w), w.place].filter(Boolean).join(" · ") }));
+  items.sort((a, b) => (a.d + a.t < b.d + b.t ? -1 : 1));
+  return `<h2>All in ${esc(monthName(calM))}</h2><div class="card">${items.length ? items.map((i) => `<div class="row" data-day="${esc(i.d)}" style="cursor:pointer"><div class="ico" style="color:${OC[i.who] || OC.both}">${svg(i.ic)}</div><div class="t"><b>${esc(i.title)}</b>${meta(dayLabel(i.d), i.sub)}</div></div>`).join("") : '<p class="muted">No events this month.</p>'}</div>`;
 }
 function eventForm(ev) {
   const e = ev || {}, edit = !!ev;
@@ -200,7 +207,7 @@ async function delAct(id) {
 /* ---- the tab ---- */
 const fabRun = () => (seg === "Work" ? workForm("plan") : seg === "Calendar" ? eventForm() : actForm());
 function draw(root) {
-  root.innerHTML = `<h1>Plans</h1><div class="seg">${["Work", "Calendar", "Activities"].map((s) => `<button data-seg="${s}" class="${s === seg ? "on" : ""}">${s}</button>`).join("")}</div>` + (seg === "Work" ? workHtml() : seg === "Calendar" ? calHtml() : actsHtml());
+  root.innerHTML = `<h1>Plans</h1><div class="seg">${["Work", "Activities", "Calendar"].map((s) => `<button data-seg="${s}" class="${s === seg ? "on" : ""}">${s}</button>`).join("")}</div>` + (seg === "Work" ? workHtml() : seg === "Calendar" ? calHtml() : actsHtml());
   const w = $("fabwrap");
   w.innerHTML = `<button class="btn fab" aria-label="${seg === "Work" ? "Plan upcoming work" : seg === "Calendar" ? "New event" : "New activity"}">${icon("plus")}</button>`;
   w.firstChild.onclick = fabRun; $("app").classList.add("has-fab");
