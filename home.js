@@ -8,27 +8,27 @@ import { NAMES_SVG } from "./names.js";
 
 const START = "2026-09-06";
 const QUOTES = [
-  ["Among His signs is that He created spouses for you from among yourselves, so you may find peace in them, and He placed love and mercy between you.", "Quran 30:21"],
-  ["The best of you is the one who is best to his family.", "Hadith, Tirmidhi"],
-  ["They are a garment for you, and you are a garment for them.", "Quran 2:187"],
-  ["Our Lord, grant us joy in our spouses and children.", "Quran 25:74"],
-  ["Whoever does not thank people does not thank Allah.", "Hadith, Abu Dawud"],
-  ["Make things easy and do not make them difficult.", "Hadith, Bukhari"],
-  ["Home is wherever you are.", "A saying for us"],
-  ["Indeed, with hardship will be ease.", "Quran 94:6"],
-  ["So remember Me; I will remember you.", "Quran 2:152"],
-  ["Indeed, Allah is with the patient.", "Quran 2:153"],
-  ["If you are grateful, I will surely increase you.", "Quran 14:7"],
-  ["Verily, in the remembrance of Allah do hearts find rest.", "Quran 13:28"],
-  ["Indeed, Allah loves the doers of good.", "Quran 2:195"],
-  ["The best of you are those who are best to their wives.", "Hadith, Tirmidhi"],
-  ["A smile for your brother is charity.", "Hadith, Tirmidhi"],
-  ["The best deeds are those done regularly, even if small.", "Hadith, Bukhari and Muslim"],
-  ["Whoever is not merciful to others will not be shown mercy.", "Hadith, Bukhari and Muslim"],
-  ["Kindness is not found in anything without beautifying it.", "Hadith, Muslim"],
-  ["Speak good words to people.", "Quran 2:83"],
-  ["Allah does not burden a soul beyond its capacity.", "Quran 2:286"],
-  ["Whoever believes in Allah and the Last Day, let him speak good or remain silent.", "Hadith, Bukhari and Muslim"]
+  ["Among His signs is that He created spouses for you from among yourselves, so you may find peace in them, and He placed love and mercy between you.", "Quran 30:21", "وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً"],
+  ["The best of you is the one who is best to his family.", "Hadith, Tirmidhi", "خَيْرُكُمْ خَيْرُكُمْ لِأَهْلِهِ"],
+  ["They are a garment for you, and you are a garment for them.", "Quran 2:187", "هُنَّ لِبَاسٌ لَّكُمْ وَأَنتُمْ لِبَاسٌ لَّهُنَّ"],
+  ["Our Lord, grant us joy in our spouses and children.", "Quran 25:74", "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ"],
+  ["Whoever does not thank people does not thank Allah.", "Hadith, Abu Dawud", "مَنْ لَا يَشْكُرُ النَّاسَ لَا يَشْكُرُ اللَّهَ"],
+  ["Make things easy and do not make them difficult.", "Hadith, Bukhari", "يَسِّرُوا وَلَا تُعَسِّرُوا"],
+  ["Home is wherever you are.", "A saying for us", ""],
+  ["Indeed, with hardship will be ease.", "Quran 94:6", "إِنَّ مَعَ الْعُسْرِ يُسْرًا"],
+  ["So remember Me; I will remember you.", "Quran 2:152", "فَاذْكُرُونِي أَذْكُرْكُمْ"],
+  ["Indeed, Allah is with the patient.", "Quran 2:153", "إِنَّ اللَّهَ مَعَ الصَّابِرِينَ"],
+  ["If you are grateful, I will surely increase you.", "Quran 14:7", "لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ"],
+  ["Verily, in the remembrance of Allah do hearts find rest.", "Quran 13:28", "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ"],
+  ["Indeed, Allah loves the doers of good.", "Quran 2:195", "إِنَّ اللَّهَ يُحِبُّ الْمُحْسِنِينَ"],
+  ["The best of you are those who are best to their wives.", "Hadith, Tirmidhi", "خِيَارُكُمْ خِيَارُكُمْ لِنِسَائِهِمْ"],
+  ["A smile for your brother is charity.", "Hadith, Tirmidhi", "تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ"],
+  ["The best deeds are those done regularly, even if small.", "Hadith, Bukhari and Muslim", "أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ"],
+  ["Whoever is not merciful to others will not be shown mercy.", "Hadith, Bukhari and Muslim", "مَنْ لَا يَرْحَمُ لَا يُرْحَمُ"],
+  ["Kindness is not found in anything without beautifying it.", "Hadith, Muslim", "إِنَّ الرِّفْقَ لَا يَكُونُ فِي شَيْءٍ إِلَّا زَانَهُ"],
+  ["Speak good words to people.", "Quran 2:83", "وَقُولُوا لِلنَّاسِ حُسْنًا"],
+  ["Allah does not burden a soul beyond its capacity.", "Quran 2:286", "لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا"],
+  ["Whoever believes in Allah and the Last Day, let him speak good or remain silent.", "Hadith, Bukhari and Muslim", "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ"]
 ];
 const NAMES = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
 const OC = { akmal: "var(--hb)", mawa: "var(--ac)", both: "var(--bo)" };
@@ -57,20 +57,19 @@ if (!document.getElementById("home-css")) {
 #sr .row{cursor:pointer}
 .ph{overflow:hidden;cursor:pointer}.ph img{width:100%;height:100%;object-fit:cover;display:block}
 .qc{background:var(--nc);padding:16px 18px}.qm{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
-.q{font:600 19px/1.4 Fraunces,Georgia,serif;margin:10px 0 6px}
+.q{font:600 17px/1.45 Fraunces,Georgia,serif;margin:6px 0 8px}.q3{border-inline-start:4px solid var(--ac);border-radius:6px 22px 22px 6px}.qar{font:21px/1.7 Amiri,"Noto Naskh Arabic",serif;text-align:right;color:var(--ac);margin:8px 0 2px}.qf{display:flex;justify-content:space-between;align-items:center;gap:8px}.qf .lkb{margin:0}.qst{font-size:12px;margin-top:6px}
 .ql{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
 .lkb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--hl);background:transparent;color:var(--mu);border-radius:999px;padding:8px 10px;font:500 13px 'DM Sans',sans-serif}.lkb svg{width:15px;height:15px}.lkb.on{color:var(--ac);border-color:var(--ac);background:var(--tint)}.lkb.on svg{fill:currentColor}
-.car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px;scroll-padding-inline:16px;outline:none}.car::-webkit-scrollbar{display:none}
-.car .sl{flex:0 0 calc(100% - 64px);min-width:0;scroll-snap-align:start;display:flex}.car.one .sl{flex-basis:100%}
-.car .card{margin:0;flex:1;min-width:0;min-height:236px;padding:16px;display:flex;flex-direction:column;justify-content:space-between}
-.car .ch{align-items:flex-start;gap:6px}.car .ch b{font-size:15px;line-height:1.2;padding-top:6px;min-width:0}
-.dots{display:flex;justify-content:center;gap:6px;margin:10px 0 4px}.dots button{width:7px;height:7px;border-radius:99px;border:0;padding:0;background:var(--hl);transition:width .25s}.dots button.on{width:20px;background:var(--ac)}
+.fu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}.fu .sl{display:flex;min-width:0}.fu .sl.full,.fu .sl.solo{grid-column:1/-1}
+.fu .card{margin:0;flex:1;min-width:0;min-height:210px;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+.fu .full .card{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:end}.fu .full .card>.ch{grid-column:1/-1}.fu .full .card .big{font-size:40px;margin:6px 0 2px}.fu .full .card .cbtn{width:auto;margin:0;padding:10px 14px;white-space:nowrap}
+.dts{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px;scroll-padding-inline:16px}.dts::-webkit-scrollbar{display:none}.dts .dc{flex:0 0 136px;margin:0;padding:12px;scroll-snap-align:start;cursor:pointer;display:flex;flex-direction:column}.dtl{width:50px;height:54px;border-radius:14px;background:var(--tint);display:grid;place-content:center;text-align:center;line-height:1;margin-bottom:8px}.dtl b{font:600 21px Fraunces,Georgia,serif;display:block}.dtl small{font-size:10.5px;font-weight:700;margin-top:2px;display:block}.dc .dn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.3;margin-bottom:2px}.dc.more{justify-content:center;align-items:center;text-align:center}.dc.more b{font:600 26px Fraunces,Georgia,serif;color:var(--ac)}
+.fu .ch{align-items:flex-start;gap:6px}.fu .ch b{font-size:15px;line-height:1.2;padding-top:6px;min-width:0}
 #upBox .row{cursor:pointer}
 .chc,.rsv{cursor:pointer}
 .chc .rw{position:relative;width:104px;height:104px;margin:8px auto 6px}.chc .rw svg{width:104px;height:104px;display:block;transform:rotate(-90deg)}.chc .cn{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1}.chc .cn b{display:block;font:600 26px Fraunces,Georgia,serif}.chc .cn span{display:block;font-size:10.5px;color:var(--mu);margin-top:3px}
 .chc .cnm{font-size:13.5px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chc .cmore{font-size:12px;color:var(--mu);text-align:center;margin-top:auto;padding-top:8px}
 .rsv .tot{font:600 24px Fraunces,Georgia,serif;line-height:1.1;margin-top:8px}.rsv .rr{margin-top:10px}.rsv .rl{display:flex;justify-content:space-between;gap:6px;font-size:12.5px}.rsv .rl span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.rsv .bar2{height:6px;border-radius:99px;background:var(--hl);overflow:hidden;margin-top:4px}.rsv .bar2 i{display:block;height:100%;background:var(--ac)}.rsv .cdn{font-size:11.5px;color:var(--ac);margin-top:3px}
-@media (prefers-reduced-motion:reduce){.dots button{transition:none}}
 .cl-late{color:#c4416f}.cl-soon{color:#b8741a}.cl-ok{color:#2f8f74}`;
   document.head.appendChild(s);
 }
@@ -87,9 +86,9 @@ function mount(view) {
   <div id="qbox"></div>
   <div id="wbox"></div>
   <h2>For us</h2>
-  <div class="car" id="car" tabindex="0"><div class="sl" id="cbox"></div><div class="sl" id="careBox"></div><div class="sl" id="resBox"></div></div><div class="dots" id="dots"></div>
+  <div class="fu" id="car"><div class="sl full" id="cbox"></div><div class="sl" id="careBox"></div><div class="sl" id="resBox"></div></div>
   <h2>Today</h2><div class="card" id="todayBox"></div>
-  <h2>Coming up</h2><div class="card" id="upBox"></div>`;
+  <h2>Coming up</h2><div id="upBox"></div>`;
 
   const D = { tasks: [], events: [], work: [], bills: [], spending: [], savings: [], activities: [], care: [] };
   let q = "", photo = "", likes = {};
@@ -106,7 +105,7 @@ function mount(view) {
   const drawQuote = () => {
     const a = likes.akmal, m = likes.mawa, me = likes[myKey()], qt = QUOTES[qi];
     const st = a && m ? "Akmal and Mawa liked this quote" : m ? "Mawa liked this quote" : a ? "Akmal liked this quote" : "Tap the heart to like this quote";
-    $("qbox").innerHTML = `<div class="card qc"><div class="qm">Quote of the day</div><div class="q">“${esc(qt[0])}”</div><div class="meta">${esc(qt[1])}</div><div class="ql"><button class="lkb ${me ? "on" : ""}" data-like aria-label="Like this quote">${svg("heart")}</button><span class="meta">${st}</span></div></div>`;
+    $("qbox").innerHTML = `<div class="card qc q3"><div class="qm">Quote of the day</div>${qt[2] ? `<div class="qar" lang="ar" dir="rtl">${esc(qt[2])}</div>` : ""}<div class="q">“${esc(qt[0])}”</div><div class="qf"><span class="meta">${esc(qt[1])}</span><button class="lkb ${me ? "on" : ""}" data-like aria-label="Like this quote">${svg("heart")}</button></div><div class="meta qst">${st}</div></div>`;
   };
   $("qbox").onclick = (e) => { if (e.target.closest("[data-like]")) setDoc(doc(db, "likes", td), { [myKey()]: !likes[myKey()] }, { merge: true }).catch(fail); };
   offs.push(onSnapshot(doc(db, "likes", td), (s) => { likes = s.exists() ? s.data() : {}; drawQuote(); }, () => {}));
@@ -156,18 +155,12 @@ function mount(view) {
     const short = byKm ? num + " km" : late ? num + " late" : dd === 0 ? "Today" : dd + " day" + (dd === 1 ? "" : "s");
     return { c, u, late, soon, frac, num, unit, short, cls: late ? "late" : soon ? "soon" : "ok", col: late ? "#c4416f" : soon ? "#d99a2b" : "#2f8f74" };
   }).filter(Boolean).sort((a, b) => a.u - b.u);
-  const car = $("car"), dots = $("dots");
-  const vis = () => [...car.children].filter((x) => x.innerHTML.trim());
-  const curI = () => { const V = vis(); if (V.length < 2) return 0; const w = V[1].offsetLeft - V[0].offsetLeft; return Math.max(0, Math.min(V.length - 1, Math.round(car.scrollLeft / w))); };
-  const toI = (i) => { const V = vis(); if (V[i]) car.scrollTo({ left: V[i].offsetLeft - V[0].offsetLeft, behavior: "smooth" }); };
+  const car = $("car");
   const laySlots = () => {
     [...car.children].forEach((x) => { x.style.display = x.innerHTML.trim() ? "" : "none"; });
-    const V = vis(); car.classList.toggle("one", V.length < 2);
-    dots.innerHTML = V.length < 2 ? "" : V.map((_, i) => `<button class="${i === curI() ? "on" : ""}" data-i="${i}" aria-label="Card ${i + 1}"></button>`).join("");
+    const a = !!careBox.innerHTML.trim(), r = !!resBox.innerHTML.trim();
+    careBox.classList.toggle("solo", a && !r); resBox.classList.toggle("solo", r && !a);
   };
-  car.addEventListener("scroll", () => { const i = curI(); dots.querySelectorAll("button").forEach((d, k) => d.classList.toggle("on", k === i)); }, { passive: true });
-  dots.onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) toI(+b.dataset.i); };
-  car.onkeydown = (e) => { if (e.key === "ArrowRight") { e.preventDefault(); toI(curI() + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); toI(curI() - 1); } };
   const drawCare = () => {
     const L = careList();
     if (!L.length) { careBox.innerHTML = ""; laySlots(); return; }
@@ -199,8 +192,9 @@ function mount(view) {
   };
   const drawUp = () => {
     const L = D.events.map((e) => ({ e, d: nxt(e) })).filter((o) => o.d).sort((a, b) => a.d - b.d);
-    if (!L.length) { upBox.innerHTML = '<p class="muted">Nothing coming up.</p>'; return; }
-    upBox.innerHTML = L.slice(0, 3).map(({ e, d }) => `<div class="row" data-day="${iso(d)}"><div class="ico" style="color:${OC[e.who] || OC.both}">${svg(e.icon === "cake" ? "cake" : e.icon || "plans")}</div><div class="t"><b>${esc(e.title)}</b>${meta(dayLabel(iso(d)), NAMES[e.who], e.time, e.place)}</div></div>`).join("") + (L.length > 3 ? `<div class="meta" style="padding-top:8px">+${L.length - 3} more in Calendar</div>` : "");
+    if (!L.length) { upBox.innerHTML = '<div class="card"><p class="muted">Nothing coming up.</p></div>'; return; }
+    const MS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    upBox.innerHTML = `<div class="dts">${L.slice(0, 8).map(({ e, d }) => { const c = OC[e.who] || OC.both; return `<div class="card dc" data-day="${iso(d)}"><div class="dtl" style="color:${c}"><b>${d.getDate()}</b><small>${MS[d.getMonth()]}</small></div><b class="dn">${esc(e.title)}</b><span class="meta">${esc([WD[d.getDay()], e.time].filter(Boolean).join(" · "))}</span></div>`; }).join("")}${L.length > 8 ? `<div class="card dc more" data-day="${iso(L[8].d)}"><b>+${L.length - 8}</b><span class="meta">more in Calendar</span></div>` : ""}</div>`;
   };
   upBox.onclick = (e) => { const r = e.target.closest("[data-day]"); if (r) go({ tab: "plans", seg: "Calendar", day: r.dataset.day }); };
 
