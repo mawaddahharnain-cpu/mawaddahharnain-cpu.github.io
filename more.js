@@ -145,9 +145,9 @@ function render(view) {
     const t = e.target;
     const sb = t.closest("[data-sub]"); if (sb) { sub = sb.dataset.sub; draw(root); window.scrollTo(0, 0); return; }
     if (t.closest("[data-back]")) { sub = ""; draw(root); return; }
-    const lg = t.closest("[data-lang]"); if (lg) { setLang(lg.dataset.lang); return; }
-    const pu = t.closest("[data-push]"); if (pu) { pu.disabled = true; (pu.dataset.on ? disablePush() : enablePush()).then((msg) => { toast(msg); draw(root); }); return; }
-    const th = t.closest("[data-theme]"); if (th) { setTheme(th.dataset.theme); draw(root); toast("Theme changed"); return; }
+    const lg = t.closest("button[data-lang]"); if (lg) { setLang(lg.dataset.lang); return; }
+    const pu = t.closest("button[data-push]"); if (pu) { pu.disabled = true; (pu.dataset.on ? disablePush() : enablePush()).then((msg) => { toast(msg); draw(root); }); return; }
+    const th = t.closest("button[data-theme]"); if (th) { setTheme(th.dataset.theme); draw(root); toast("Theme changed"); return; }
     if (t.closest("[data-pp]")) { ppSheet(); return; }
     if (t.closest("[data-wp]")) { pickPhoto("wedding"); return; }
     if (t.closest("[data-backup]")) { backup(); return; }
