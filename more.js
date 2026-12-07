@@ -63,9 +63,18 @@ function ppSheet() {
 
 /* ---- sub pages ---- */
 function head(t) { return `<div class="mhead"><button class="pill" data-back aria-label="Back">‹</button><h1>${esc(t)}</h1></div>`; }
+const openN = new Set();
+const fdate = (t) => { const d = new Date(cms(t) > 1e14 ? Date.now() : cms(t)); return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+const ftime = (t) => new Date(cms(t) > 1e14 ? Date.now() : cms(t)).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 function notesHtml() {
   const L = notes.slice().sort((a, b) => cms(b.updatedAt || b.createdAt) - cms(a.updatedAt || a.createdAt));
-  return head("Notes") + (L.length ? `<div class="card">${L.map((n) => `<div class="swc" data-id="${esc(n.id)}"><div class="row mtap" data-open><div class="ico">${svg(P.note)}</div><div class="t"><b>${esc(n.title || "Untitled")}</b>${meta(PEOPLE[n.by] ? PEOPLE[n.by].name : "", (n.body || "").split("\n")[0].slice(0, 50))}</div></div></div>`).join("")}<div class="hint">Tap to open · Swipe left to remove</div></div>` : '<div class="card"><p class="muted">No notes yet. Tap the + button to write one for both of you.</p></div>');
+  const card = (n) => {
+    const open = openN.has(n.id), who = PEOPLE[n.by] ? PEOPLE[n.by].name : "", ps = lines(n.body);
+    const edited = n.updatedAt && n.editedBy && PEOPLE[n.editedBy] ? `<div class="rh" style="margin-top:12px">Last edited by ${esc(PEOPLE[n.editedBy].name)} · ${fdate(n.updatedAt)}, ${ftime(n.updatedAt)}</div>` : "";
+    const det = open ? `<div class="rdet">${ps.length ? ps.map((x) => `<p style="margin:0 0 8px">${esc(x)}</p>`).join("") : '<div class="muted">Double tap to add something.</div>'}${edited}</div>` : "";
+    return `<div class="swc" data-id="${esc(n.id)}"><div class="row mtap" data-open><div class="ico">${svg(P.note)}</div><div class="t"><b>${esc(n.title || "Untitled")}</b>${meta(who, n.createdAt ? fdate(n.createdAt) : "", open ? "" : (n.body || "").split("\n")[0].slice(0, 30))}</div>${CH.replace('class="chev"', 'class="chev' + (open ? " up" : "") + '"')}</div>${det}</div>`;
+  };
+  return head("Notes") + (L.length ? `<div class="card">${L.map(card).join("")}<div class="hint">Tap to open · Double tap to edit · Swipe left to remove</div></div>` : '<div class="card"><p class="muted">No notes yet. Tap the + button to write one for both of you.</p></div>');
 }
 function noteForm(n) {
   const e = n || {};
@@ -73,7 +82,7 @@ function noteForm(n) {
   $("n_s").onclick = () => {
     const title = $("n_t").value.trim(), body = $("n_b").value.trim(); if (!title && !body) { toast("Write something first"); return; }
     closeSheet();
-    if (n) updateDoc(doc(db, "notes", n.id), { title, body, updatedAt: serverTimestamp() }).then(() => toast("Note saved")).catch(fail);
+    if (n) updateDoc(doc(db, "notes", n.id), { title, body, editedBy: myKey(), updatedAt: serverTimestamp() }).then(() => toast("Note saved")).catch(fail);
     else addDoc(ncol, { title, body, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Note saved")).catch(fail);
   };
 }
@@ -173,7 +182,7 @@ function render(view) {
       updateDoc(doc(db, "bucket", id), b.done ? { done: false, doneBy: null, doneAt: null } : { done: true, doneBy: myKey(), doneAt: serverTimestamp() }).catch(fail); return;
     }
     if (t.closest("button")) return;
-    if (sub === "Notes" && t.closest("[data-open]")) { const n = notes.find((x) => x.id === id); if (n) noteForm(n); }
+    if (sub === "Notes" && t.closest("[data-open]")) { if (openN.has(id)) openN.delete(id); else openN.add(id); draw(root); }
     if (sub === "Recipes" && t.closest("[data-open]")) { if (openR.has(id)) openR.delete(id); else openR.add(id); draw(root); }
   });
   root.addEventListener("change", (e) => { const ls = e.target.closest("[data-langsel]"); if (ls) { setLang(ls.value); return; } const s = e.target.closest("[data-lead]"); if (s) setDoc(doc(db, "settings", "app"), { lead: Number(s.value) }, { merge: true }).then(() => toast("Reminder saved")).catch(fail); });
@@ -183,7 +192,7 @@ function render(view) {
       const it = map[1].find((x) => x.id === id); if (!it) return;
       if (await confirmBox({ title: map[3], msg: `“${it[map[2]] || "Untitled"}” will be removed for both of you.` })) deleteDoc(doc(db, map[0], id)).then(() => toast("Removed")).catch(fail);
     },
-    edit: (id) => { if (sub === "Bucketlist") { const b = bucket.find((x) => x.id === id); if (b) bucketForm(b); } else if (sub === "Recipes") { const r = recipes.find((x) => x.id === id); if (r) recipeForm(r); } }
+    edit: (id) => { if (sub === "Bucketlist") { const b = bucket.find((x) => x.id === id); if (b) bucketForm(b); } else if (sub === "Notes") { const n = notes.find((x) => x.id === id); if (n) noteForm(n); } else if (sub === "Recipes") { const r = recipes.find((x) => x.id === id); if (r) recipeForm(r); } }
   });
   return () => offs.forEach((f) => f && f());
 }
