@@ -1,5 +1,4 @@
 import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { startI18n } from "./i18n.js";
 import { auth, ALLOWED, PEOPLE, personByEmail, $, esc, icon, today, daysBetween, getTheme, setTheme, chips, toast } from "./core.js";
 
 const START = "2026-09-06";
@@ -28,7 +27,7 @@ $("signin").addEventListener("click", async () => {
 });
 
 let started = false;
-startI18n();
+import("./i18n.js").then((m) => m.startI18n()).catch(() => {});
 onAuthStateChanged(auth, async (user) => {
   if (!user) { started = false; if (cleanup) { cleanup(); cleanup = null; } show("login"); return; }
   const email = (user.email || "").toLowerCase();
