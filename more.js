@@ -1,18 +1,18 @@
 import { pickPhoto, choosePhoto } from "./photo.js";
 import { LANGS, getLang, setLang } from "./i18n.js";
 import { pushState, enablePush, disablePush } from "./push.js";
-import { collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { auth, db, PEOPLE, myKey, $, esc, meta, icon, today, iso, parse, dayLabel, openSheet, closeSheet, confirmBox, toast, gestures, field, chips, chipValue, getTheme, setTheme } from "./core.js";
 
-const ncol = collection(db, "notes"), bcol = collection(db, "bucket"), rcol = collection(db, "recipes"), ccol = collection(db, "bucketCats"), ecol = collection(db, "events");
-let sub = "", lead = 3, notes = [], bucket = [], bcats = [], recipes = [], events = [], photos = { akmal: "", mawa: "" };
+const ncol = collection(db, "notes"), bcol = collection(db, "bucket"), rcol = collection(db, "recipes"), ccol = collection(db, "bucketCats"), ecol = collection(db, "events"), carecol = collection(db, "care");
+let sub = "", lead = 3, notes = [], bucket = [], bcats = [], recipes = [], events = [], care = [], photos = { akmal: "", mawa: "" };
 const fail = () => toast("Could not save. Check your connection.");
 const svg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const P = {
   note: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   cup: '<path d="M5 8h12v6a5 5 0 01-5 5h-2a5 5 0 01-5-5zM17 10h2a2 2 0 010 4h-2"/>', heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>',
-  cake: '<path d="M4 20h16v-6H4zM6 14v-3h12v3M12 11V8M12 5v1"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>', house: '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>', plane: '<path d="M3 12l18-8-5 16-4-7zM12 13l9-9"/>', laptop: '<path d="M5 6h14v9H5zM3 18h18"/>', gift: '<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-4 0M12 7c2-4 6-3 4 0"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'
+  cake: '<path d="M4 20h16v-6H4zM6 14v-3h12v3M12 11V8M12 5v1"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>', house: '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>', shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', plane: '<path d="M3 12l18-8-5 16-4-7zM12 13l9-9"/>', laptop: '<path d="M5 6h14v9H5zM3 18h18"/>', gift: '<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-4 0M12 7c2-4 6-3 4 0"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'
 };
 const cms = (t) => (t && t.toMillis ? t.toMillis() : 1e15);
 
@@ -29,6 +29,10 @@ select.in{padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xml
 .badd{width:100%;margin:8px 0 4px;padding:10px;border:1px dashed var(--hl);border-radius:12px;background:none;color:var(--mu);font:inherit}
 .rdet{padding:0 0 12px 56px;font-size:14px;line-height:1.5}.rlink{display:inline-flex;align-items:center;gap:6px;background:var(--tint);color:var(--ac);padding:5px 11px;border-radius:999px;font-size:13px;text-decoration:none;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .rlink svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}.rh{font-size:12px;color:var(--mu);margin:14px 0 6px;letter-spacing:.04em}.ring{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}.ring div{display:flex;gap:8px;align-items:center}.ring i{width:6px;height:6px;border-radius:50%;background:var(--ac);flex:none}
+.icpick.w{flex-wrap:wrap}.icpick.w button{flex:none;width:46px}.cc{padding:12px 14px}.cbar{display:flex;align-items:center;gap:6px;flex:none}.cx{flex:none;width:34px;height:34px;border:0;border-radius:50%;background:none;color:var(--mu);display:grid;place-items:center}.cx svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}.cx.o svg{transform:rotate(180deg)}
+.cpill{border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}.cpill.ok{background:#dff3e8;color:#1f7a55}.cpill.warn{background:#fdeccf;color:#7a4a05}.cpill.bad{background:#fbe1e1;color:#a32d2d}
+.cstat{display:flex;justify-content:space-between;margin-top:10px}.cstat b{display:block;font:600 26px Fraunces,serif;line-height:1}.cstat b.w{color:#a86a0a}.cstat span{font-size:12px;color:var(--mu)}
+.ctl{position:relative;margin:10px 0 0 6px;padding-left:22px}.ctl:before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:2px;background:var(--hl)}.cev{position:relative;display:flex;align-items:center;gap:8px;padding:6px 0}.cev:before{content:"";position:absolute;left:-22px;top:50%;margin-top:-6px;width:12px;height:12px;border-radius:50%;background:var(--ac)}.cev .t{flex:1;min-width:0}
 .rst{display:flex;gap:10px;margin-bottom:8px}.rst b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:600}.chev{margin-left:auto;color:var(--mu);transition:transform .2s}.chev.up{transform:rotate(180deg)}`;
   document.head.appendChild(s);
 }
@@ -36,7 +40,7 @@ select.in{padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xml
 async function backup() {
   try {
     const out = {};
-    for (const c of ["tasks", "bills", "payments", "spending", "savings", "work", "events", "activities", "notes", "bucket", "bucketCats", "recipes"]) { const s = await getDocs(collection(db, c)); out[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); }
+    for (const c of ["tasks", "bills", "payments", "spending", "savings", "work", "events", "activities", "notes", "bucket", "bucketCats", "recipes", "care"]) { const s = await getDocs(collection(db, c)); out[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); }
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
     a.download = "kita-planner-backup-" + today() + ".json"; document.body.appendChild(a); a.click(); a.remove(); toast("Backup saved");
   } catch (e) { toast("Could not make the backup"); }
@@ -47,7 +51,7 @@ function mainHtml() {
   const me = myKey(), email = (auth.currentUser && auth.currentUser.email) || "", th = getTheme();
   const li = (k, ic, t, m) => `<div class="mrow mtap" data-sub="${k}"><div class="ico">${svg(P[ic])}</div><div class="t"><b>${t}</b><div class="meta">${esc(m)}</div></div></div>`;
   const done = bucket.filter((b) => b.done).length;
-  return `<h1>More</h1><div class="card">${li("Notes", "note", "Notes", notes.length ? notes.length + " saved" : "Shared with Mawa")}${li("Bucketlist", "star", "Bucketlist", bucket.length + " wishes · " + done + " done")}${li("Recipes", "cup", "Recipes", recipes.length + " saved")}${li("Special days", "heart", "Special days", "Birthdays and anniversary")}</div>
+  return `<h1>More</h1><div class="card">${li("Notes", "note", "Notes", notes.length ? notes.length + " saved" : "Shared with Mawa")}${li("Bucketlist", "star", "Bucketlist", bucket.length + " wishes · " + done + " done")}${li("Recipes", "cup", "Recipes", recipes.length + " saved")}${li("Care & Renewals", "shield", "Care & Renewals", careMeta())}${li("Special days", "heart", "Special days", "Birthdays and anniversary")}</div>
   <h2>Settings</h2><div class="card">
   <div class="mrow"><div class="t"><b>Signed in with Google</b><div class="meta">${esc(email)}</div></div></div>
   <div class="mrow"><div class="t"><b>Theme</b></div>${[["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => `<button class="pill ${th === v ? "on" : ""}" data-theme="${v}">${l}</button>`).join("")}</div>
@@ -235,6 +239,121 @@ function recipeForm(r) {
     else addDoc(rcol, { ...data, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Recipe saved")).catch(fail);
   };
 }
+/* ---- Care & Renewals ---- */
+const CP = {
+  car: '<path d="M4 15l1.5-5A2 2 0 017.4 8.5h9.2a2 2 0 011.9 1.5L20 15v4h-3v-2H7v2H4z"/><circle cx="8" cy="13" r="1"/><circle cx="16" cy="13" r="1"/>', home: P.house, shield: P.shield,
+  air: '<path d="M3 9h11a3 3 0 10-3-3M3 13h15a3 3 0 11-3 3M3 17h8"/>', health: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',
+  id: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-2 5.5-2 6 0M14 10h4M14 14h4"/>',
+  paw: '<circle cx="7" cy="10" r="1.6"/><circle cx="11" cy="6.5" r="1.6"/><circle cx="15.5" cy="7.5" r="1.6"/><circle cx="18" cy="12" r="1.6"/><path d="M12 12c-3 0-5 3-5 5 0 2 2 2 5 1 3 1 5 1 5-1 0-2-2-5-5-5z"/>', star: P.star,
+  check: '<path d="M5 12l5 5 9-10"/>', gauge: '<path d="M4 17a8 8 0 1116 0M12 17l4-5"/>', chev: '<path d="M6 9l6 6 6-6"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', dots: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>'
+};
+const CKEYS = ["car", "home", "shield", "air", "health", "id", "paw", "star"];
+const CLAB = { car: "Car", home: "Home", shield: "Insurance", air: "Aircond", health: "Health", id: "ID", paw: "Pet", star: "Other" };
+const CSPEND = { car: "Transport", home: "Household", health: "Care", dots: "Care" };
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const fd = (s) => `${Number(s.slice(8, 10))} ${MON[Number(s.slice(5, 7)) - 1]}`;
+const fdy = (s) => `${fd(s)} ${s.slice(0, 4)}`;
+const t12 = (hm) => { const [h, m] = hm.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+const nm = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
+const rm = (n) => "RM " + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const dd = (a, b) => Math.round((parse(a) - parse(b)) / 864e5);
+const addMo = (s, n) => { const [y, m, d] = s.split("-").map(Number), dt = new Date(y, m - 1 + n, 1), last = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate(); dt.setDate(Math.min(d, last)); return iso(dt); };
+const EVERY = [[0, "No repeat"], [3, "Every 3 months"], [6, "Every 6 months"], [12, "Every year"], [24, "Every 2 years"], [60, "Every 5 years"]];
+const everyLab = (n) => (EVERY.find((x) => x[0] === Number(n)) || [0, ""])[1];
+const csvg = (k) => svg(CP[k] || CP.star);
+const openC = new Set();
+function careState(c) {
+  const days = c.due ? dd(c.due, today()) : null, left = c.track && Number(c.nextKm) > 0 ? Number(c.nextKm) - Number(c.km || 0) : null;
+  const late = (days != null && days < 0) || (left != null && left < 0), soon = !late && ((days != null && days <= 30) || (left != null && left <= 1500));
+  return { days, left, late, soon };
+}
+function careMeta() {
+  const n = care.filter((c) => { const s = careState(c); return s.late || s.soon; }).length;
+  return n ? n + " coming up" : care.length ? care.length + " items" : "Car, road tax, check-ups";
+}
+function careRow(c) {
+  const s = careState(c), cls = s.late ? "bad" : s.soon ? "warn" : "ok";
+  const lab = s.late ? "Overdue" : s.days != null ? (s.days === 0 ? "Today" : s.days + " day" + (s.days > 1 ? "s" : "")) : s.left != null ? nm(s.left) + " km" : "";
+  const log = (c.log || []).slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : a.k < b.k ? 1 : -1));
+  const sub = c.due ? "Due " + fd(c.due) + (Number(c.every) ? " · " + everyLab(c.every).toLowerCase() : "") : "No due date";
+  let h = `<div class="card cc"><div class="swc" data-id="${esc(c.id)}"><div class="ch" style="padding:2px 0"><div style="display:flex;align-items:center;gap:12px;min-width:0"><div class="ico">${csvg(c.icon)}</div><div class="t" style="min-width:0"><b>${esc(c.name)}</b>${meta(sub)}</div></div>
+  <span class="cbar">${lab ? `<span class="cpill ${cls}">${esc(lab)}</span>` : ""}<button class="cx" data-cdone aria-label="Mark done">${svg(CP.check)}</button>${c.track ? `<button class="cx" data-ckm aria-label="Mileage">${svg(CP.gauge)}</button>` : ""}<button class="cx ${openC.has(c.id) ? "o" : ""}" data-copen aria-label="History">${svg(CP.chev)}</button></span></div>`;
+  if (c.track) {
+    const km = Number(c.km || 0), nk = Number(c.nextKm || 0), ev = Number(c.kmEvery || 0), pc = nk > 0 && ev > 0 ? Math.max(0, Math.min(100, ((km - (nk - ev)) / ev) * 100)) : 0;
+    h += `<div class="cstat"><div><b>${nm(km)}</b><span>km now</span></div>${nk > 0 ? `<div style="text-align:right"><b class="${cls === "ok" ? "" : "w"}">${nm(Math.max(0, nk - km))}</b><span>km to next service</span></div>` : ""}</div>${nk > 0 ? `<div class="bar"><i style="width:${pc}%"></i></div>` : ""}${meta(nk > 0 ? "Next service at " + nm(nk) + " km" + (c.due ? " or " + fd(c.due) + ", whichever comes first" : "") : "", c.kmAt ? "Mileage updated " + fd(c.kmAt) : "")}`;
+  }
+  if (c.appt) h += `<div style="margin-top:6px"><span class="cpill warn">Booked ${esc(fd(c.appt.slice(0, 10)))}${c.appt.length > 10 ? ", " + esc(t12(c.appt.slice(11, 16))) : ""}</span></div>`;
+  h += "</div>";
+  if (openC.has(c.id)) h += `<div class="ctl" data-id="${esc(c.id)}">${log.length ? log.map((x) => `<div class="cev"><div class="t"><b>${esc(x.t || c.name)}</b>${meta(fdy(x.d), Number(x.km) > 0 ? nm(x.km) + " km" : "", Number(x.cost) > 0 ? rm(x.cost) : "", PEOPLE[x.by] ? PEOPLE[x.by].name : "")}</div><button class="cx" data-cundo="${esc(x.k)}" aria-label="Remove">${svg(CP.trash)}</button></div>`).join("") : '<p class="muted">Nothing yet.</p>'}</div>`;
+  return h + "</div>";
+}
+function careHtml() {
+  const L = care.slice().sort((a, b) => ((a.due || "9999") < (b.due || "9999") ? -1 : 1));
+  return head("Care & Renewals") + (L.length ? L.map(careRow).join("") + '<div class="hint">Tap the arrow for history · Double tap to edit · Swipe left to remove</div>' : '<div class="card"><p class="muted">Nothing here yet. Tap the + button to add a car service, road tax or check-up.</p></div>');
+}
+function careForm(c) {
+  const e = c || {}, edit = !!c, ic = e.icon || "car";
+  openSheet(`<h3>${edit ? "Edit" : "New"}</h3>
+  <div class="f"><div class="icpick w" id="c_i">${CKEYS.map((k) => `<button type="button" data-k="${k}" class="${k === ic ? "on" : ""}" aria-label="${CLAB[k]}">${csvg(k)}</button>`).join("")}</div></div>
+  ${field("Name", `<input class="in" id="c_n" maxlength="60" value="${esc(e.name || "")}">`)}
+  ${field("Next due date", `<input class="in" id="c_d" type="date" value="${esc(e.due || "")}">`)}
+  ${field("Repeat", `<select class="in" id="c_e">${EVERY.map(([v, l]) => `<option value="${v}" ${Number(e.every || 0) === v ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
+  ${field("Track mileage", chips("c_t", [["n", "No"], ["y", "Yes"]], e.track ? "y" : "n"))}
+  <div id="c_kw"><div class="two">${field("Mileage now (km)", `<input class="in" id="c_k" type="number" inputmode="numeric" min="0" value="${e.km != null ? e.km : ""}">`)}${field("Next service at (km)", `<input class="in" id="c_nk" type="number" inputmode="numeric" min="0" value="${e.nextKm ? e.nextKm : ""}">`)}</div></div>
+  ${field("Appointment (optional)", `<input class="in" id="c_a" type="datetime-local" value="${esc(e.appt || "")}">`)}
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="c_save">Save</button></div>`);
+  $("c_i").onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; [...$("c_i").children].forEach((x) => x.classList.remove("on")); b.classList.add("on"); };
+  const sync = () => { $("c_kw").style.display = chipValue("c_t") === "y" ? "" : "none"; };
+  sync(); $("c_t").addEventListener("click", () => setTimeout(sync, 0));
+  $("c_save").onclick = () => {
+    const name = $("c_n").value.trim(); if (!name) { toast("Add a name first"); return; }
+    const track = chipValue("c_t") === "y", km = parseFloat($("c_k").value) || 0, nk = parseFloat($("c_nk").value) || 0;
+    const data = { name, icon: ($("c_i").querySelector(".on") || { dataset: { k: "star" } }).dataset.k, due: $("c_d").value, every: parseInt($("c_e").value, 10) || 0, track, appt: $("c_a").value };
+    if (track) {
+      data.km = km; data.nextKm = nk;
+      data.kmEvery = nk > km ? nk - km : Number(e.kmEvery || 0);
+      if (!edit || Number(e.km || 0) !== km) data.kmAt = today();
+    }
+    closeSheet();
+    if (edit) updateDoc(doc(db, "care", c.id), data).then(() => toast("Saved")).catch(fail);
+    else addDoc(carecol, { ...data, log: [], createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Saved")).catch(fail);
+  };
+}
+function careDone(c) {
+  const pre = c.icon === "car" ? "car" : c.icon === "home" || c.icon === "air" ? "home" : c.icon === "health" ? "health" : "dots";
+  openSheet(`<h3>${esc(c.name)} done</h3>
+  ${field("Date", `<input class="in" id="d_d" type="date" value="${today()}">`)}
+  ${c.track ? field("Mileage (km)", `<input class="in" id="d_k" type="number" inputmode="numeric" min="0" value="${c.km ? c.km : ""}">`) : ""}
+  ${field("What was done (optional)", '<input class="in" id="d_t" maxlength="80">')}
+  ${field("Cost (RM)", '<input class="in" id="d_c" type="number" inputmode="decimal" step="0.01" min="0">')}
+  ${field("Paid by", chips("d_w", [["akmal", "Akmal"], ["mawa", "Mawa"]], myKey()))}
+  <div class="f"><div class="icpick w" id="d_i">${["car", "home", "health", "dots"].map((k) => `<button type="button" data-k="${k}" class="${k === pre ? "on" : ""}" aria-label="${CSPEND[k]}">${svg(CP[k])}</button>`).join("")}</div></div>
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="d_save">Save</button></div>`);
+  $("d_i").onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; [...$("d_i").children].forEach((x) => x.classList.remove("on")); b.classList.add("on"); };
+  $("d_save").onclick = () => {
+    const d = $("d_d").value || today(), km = c.track ? parseFloat($("d_k").value) || 0 : 0, cost = parseFloat($("d_c").value) || 0, by = chipValue("d_w") || myKey(), t = $("d_t").value.trim(), k = Date.now().toString(36);
+    const cat = CSPEND[($("d_i").querySelector(".on") || { dataset: { k: "dots" } }).dataset.k];
+    const upd = { log: arrayUnion({ k, d, km, cost, by, t }), appt: "" };
+    const every = Number(c.every || 0);
+    if (every > 0) { let nd = c.due || d; do { nd = addMo(nd, every); } while (nd <= d); upd.due = nd; } else if (c.due) upd.due = "";
+    if (c.track && km > 0) { upd.km = km; upd.kmAt = d; if (Number(c.kmEvery) > 0) upd.nextKm = km + Number(c.kmEvery); }
+    closeSheet();
+    const ops = [updateDoc(doc(db, "care", c.id), upd)];
+    if (cost > 0) ops.push(setDoc(doc(db, "spending", "care_" + c.id + "_" + k), { name: c.name, amount: cost, category: cat, paidBy: by, detail: t, date: d, src: "care", createdBy: myKey(), createdAt: serverTimestamp() }));
+    Promise.all(ops).then(() => toast("Saved")).catch(fail);
+  };
+}
+function kmForm(c) {
+  openSheet(`<h3>${esc(c.name)}</h3>${field("Mileage now (km)", `<input class="in" id="k_k" type="number" inputmode="numeric" min="0" value="${c.km ? c.km : ""}">`)}
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="k_save">Save</button></div>`);
+  $("k_save").onclick = () => { const km = parseFloat($("k_k").value); if (!(km >= 0)) { toast("Add the mileage"); return; } closeSheet(); updateDoc(doc(db, "care", c.id), { km, kmAt: today() }).then(() => toast("Saved")).catch(fail); };
+}
+async function careUndo(c, k) {
+  const x = (c.log || []).find((l) => l.k === k); if (!x) return;
+  if (await confirmBox({ title: "Remove this record?", msg: `“${x.t || c.name}” on ${fdy(x.d)} will be removed${Number(x.cost) > 0 ? ", with its spending" : ""}.`, ok: "Yes, remove", cancel: "Keep it" }))
+    Promise.all([updateDoc(doc(db, "care", c.id), { log: arrayRemove(x) }), deleteDoc(doc(db, "spending", "care_" + c.id + "_" + x.k))]).then(() => toast("Removed")).catch(fail);
+}
+
 function specialHtml() {
   const td = parse(today()), NM = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
   const L = events.filter((e) => e.yr && e.date).map((e) => { let d = parse(e.date); d = new Date(td.getFullYear(), d.getMonth(), d.getDate()); if (d < td) d = new Date(td.getFullYear() + 1, d.getMonth(), d.getDate()); return { e, d, n: Math.round((d - td) / 864e5) }; }).sort((a, b) => a.d - b.d);
@@ -242,9 +361,9 @@ function specialHtml() {
 }
 
 /* ---- the tab ---- */
-const SUBS = { Notes: notesHtml, Bucketlist: bucketHtml, Recipes: recipesHtml, "Special days": specialHtml };
-const fabRun = () => (sub === "Notes" ? noteForm() : sub === "Bucketlist" ? addChooser() : sub === "Recipes" ? recipeForm() : null);
-const hasFab = () => sub === "Notes" || sub === "Bucketlist" || sub === "Recipes";
+const SUBS = { Notes: notesHtml, Bucketlist: bucketHtml, Recipes: recipesHtml, "Care & Renewals": careHtml, "Special days": specialHtml };
+const fabRun = () => (sub === "Notes" ? noteForm() : sub === "Bucketlist" ? addChooser() : sub === "Recipes" ? recipeForm() : sub === "Care & Renewals" ? careForm() : null);
+const hasFab = () => sub === "Notes" || sub === "Bucketlist" || sub === "Recipes" || sub === "Care & Renewals";
 function draw(root) {
   root.innerHTML = sub ? SUBS[sub]() : mainHtml();
   const w = $("fabwrap");
@@ -266,6 +385,7 @@ function render(view) {
     onSnapshot(ncol, (s) => { notes = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
     onSnapshot(bcol, (s) => { bucket = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
     onSnapshot(ccol, (s) => { bcats = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (sub === "Bucketlist") redraw(); }, () => {}),
+    onSnapshot(carecol, (s) => { care = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
     onSnapshot(rcol, (s) => { recipes = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
     onSnapshot(ecol, (s) => { events = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (sub === "Special days") redraw(); }, () => {}),
     onSnapshot(doc(db, "settings", "app"), (s) => { lead = (s.exists() && s.data().lead) || 3; if (!sub && !document.activeElement.matches("select")) redraw(); }, () => {}),
@@ -292,6 +412,13 @@ function render(view) {
     }
     const row = t.closest("[data-id]"); if (!row) return;
     const id = row.dataset.id;
+    if (sub === "Care & Renewals") {
+      const c = care.find((x) => x.id === id); if (!c) return;
+      if (t.closest("[data-cdone]")) { careDone(c); return; }
+      if (t.closest("[data-ckm]")) { kmForm(c); return; }
+      if (t.closest("[data-copen]")) { if (openC.has(id)) openC.delete(id); else openC.add(id); draw(root); return; }
+      const cu = t.closest("[data-cundo]"); if (cu) { careUndo(c, cu.dataset.cundo); return; }
+    }
     if (sub === "Bucketlist" && t.closest("[data-tick]")) {
       const b = bucket.find((x) => x.id === id); if (!b) return;
       updateDoc(doc(db, "bucket", id), b.done ? { done: false, doneBy: null, doneAt: null } : { done: true, doneBy: myKey(), doneAt: serverTimestamp() }).catch(fail); return;
@@ -311,11 +438,11 @@ function render(view) {
         }
         return;
       }
-      const map = { Notes: ["notes", notes, "title", "Remove this note?"], Bucketlist: ["bucket", bucket, "title", "Remove this wish?"], Recipes: ["recipes", recipes, "name", "Remove this recipe?"] }[sub]; if (!map) return;
+      const map = { Notes: ["notes", notes, "title", "Remove this note?"], Bucketlist: ["bucket", bucket, "title", "Remove this wish?"], Recipes: ["recipes", recipes, "name", "Remove this recipe?"], "Care & Renewals": ["care", care, "name", "Remove this item?"] }[sub]; if (!map) return;
       const it = map[1].find((x) => x.id === id); if (!it) return;
       if (await confirmBox({ title: map[3], msg: `“${it[map[2]] || "Untitled"}” will be removed for both of you.` })) deleteDoc(doc(db, map[0], id)).then(() => toast("Removed")).catch(fail);
     },
-    edit: (id) => { clearTimeout(itemTimer); if (sub === "Bucketlist") { if (id.startsWith("cat:")) { const c = bcats.find((x) => x.id === id.slice(4)); if (c) catForm(c); return; } const b = bucket.find((x) => x.id === id); if (b) { if (isItem(b)) itemForm(b, ""); else bucketForm(b); } } else if (sub === "Notes") { const n = notes.find((x) => x.id === id); if (n) noteForm(n); } else if (sub === "Recipes") { const r = recipes.find((x) => x.id === id); if (r) recipeForm(r); } }
+    edit: (id) => { clearTimeout(itemTimer); if (sub === "Bucketlist") { if (id.startsWith("cat:")) { const c = bcats.find((x) => x.id === id.slice(4)); if (c) catForm(c); return; } const b = bucket.find((x) => x.id === id); if (b) { if (isItem(b)) itemForm(b, ""); else bucketForm(b); } } else if (sub === "Care & Renewals") { const c = care.find((x) => x.id === id); if (c) careForm(c); } else if (sub === "Notes") { const n = notes.find((x) => x.id === id); if (n) noteForm(n); } else if (sub === "Recipes") { const r = recipes.find((x) => x.id === id); if (r) recipeForm(r); } }
   });
   return () => offs.forEach((f) => f && f());
 }
