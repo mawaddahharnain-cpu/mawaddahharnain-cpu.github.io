@@ -63,8 +63,10 @@ if (!document.getElementById("home-css")) {
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.duo>div{display:contents}.duo .card{margin:0;padding:14px;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .ch{display:flex;justify-content:space-between;align-items:center}.duo .ch{align-items:flex-start;gap:6px}.duo .ch b{font-size:14px;line-height:1.2;padding-top:6px;min-width:0}
 #upBox .row{cursor:pointer}
-.chc{cursor:pointer}.chr{display:flex;gap:14px;align-items:center;margin-top:8px}.chr .rw{position:relative;flex:none;width:112px;height:112px}.chr .rw svg{width:112px;height:112px;display:block;transform:rotate(-90deg)}.chr .cn{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1;padding:0 12px}.chr .cn b{display:block;font:600 30px Fraunces,Georgia,serif}.chr .cn span{display:block;font-size:11px;color:var(--mu);margin-top:3px}.chr .cn em{display:block;font-style:normal;font-size:12px;font-weight:700;margin-top:3px;max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chr .sd{flex:1;min-width:0}.chr .sr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--hl);font-size:13px}.chr .sr:first-child{border-top:0}.chr .sr .dt{width:8px;height:8px;border-radius:50%;flex:none}.chr .sr .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chr .sr .d{font-size:12px;font-weight:700;white-space:nowrap}
+.chc,.rsv{cursor:pointer}.duo.one{grid-template-columns:1fr}
+.chc .rw{position:relative;width:96px;height:96px;margin:2px auto 6px}.chc .rw svg{width:96px;height:96px;display:block;transform:rotate(-90deg)}.chc .cn{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1}.chc .cn b{display:block;font:600 26px Fraunces,Georgia,serif}.chc .cn span{display:block;font-size:10.5px;color:var(--mu);margin-top:3px}
+.chc .cnm{font-size:13px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chc .cmore{font-size:11.5px;color:var(--mu);text-align:center;margin-top:auto;padding-top:8px}
+.rsv .tot{font:600 24px Fraunces,Georgia,serif;line-height:1.1;margin-top:6px}.rsv .rr{margin-top:10px}.rsv .rl{display:flex;justify-content:space-between;gap:6px;font-size:12.5px}.rsv .rl span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.rsv .bar2{height:6px;border-radius:99px;background:var(--hl);overflow:hidden;margin-top:4px}.rsv .bar2 i{display:block;height:100%;background:var(--ac)}.rsv .cdn{font-size:11.5px;color:var(--ac);margin-top:3px}
 .cl-late{color:#c4416f}.cl-soon{color:#b8741a}.cl-ok{color:#2f8f74}`;
   document.head.appendChild(s);
 }
@@ -80,7 +82,7 @@ function mount(view) {
   <div class="hero"><div class="ph" id="hph" role="button" aria-label="Change wedding photo"></div><div class="big">${daysBetween(START, td)}</div><div class="hl">days together</div><div class="hs">Since 6 Sep 2026</div></div>
   <div id="qbox"></div>
   <div class="duo"><div id="wbox"></div><div id="cbox"></div></div>
-  <div id="careBox"></div>
+  <div class="duo" id="crBox"><div id="careBox"></div><div id="resBox"></div></div>
   <h2>Today</h2><div class="card" id="todayBox"></div>
   <h2>Coming up</h2><div class="card" id="upBox"></div>`;
 
@@ -149,14 +151,27 @@ function mount(view) {
     const short = byKm ? num + " km" : late ? num + " late" : dd === 0 ? "Today" : dd + " day" + (dd === 1 ? "" : "s");
     return { c, u, late, soon, frac, num, unit, short, cls: late ? "late" : soon ? "soon" : "ok", col: late ? "#c4416f" : soon ? "#d99a2b" : "#2f8f74" };
   }).filter(Boolean).sort((a, b) => a.u - b.u);
+  const laySlots = () => { const cr = $("crBox"), a = !!careBox.innerHTML, r = !!resBox.innerHTML; cr.style.display = a || r ? "" : "none"; cr.classList.toggle("one", !(a && r)); };
   const drawCare = () => {
     const L = careList();
-    if (!L.length) { careBox.innerHTML = ""; return; }
-    const h = L[0], rest = L.slice(1, 4);
-    careBox.innerHTML = `<div class="card chc" data-care><div class="ch"><b>Care &amp; Renewals</b><span class="meta" aria-hidden="true">›</span></div><div class="chr"><div class="rw"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--hl)" stroke-width="2.6"/><circle cx="18" cy="18" r="15" fill="none" stroke="${h.col}" stroke-width="2.6" pathLength="100" stroke-dasharray="${Math.round(h.frac * 100)} 100" stroke-linecap="round"/></svg><div class="cn"><div><b class="cl-${h.cls}">${esc(h.num)}</b><span>${esc(h.unit)}</span><em>${esc(h.c.name)}</em></div></div></div>
-    <div class="sd">${rest.length ? rest.map((r) => `<div class="sr"><span class="dt" style="background:${r.col}"></span><span class="t">${esc(r.c.name)}</span><span class="d cl-${r.cls}">${esc(r.short)}</span></div>`).join("") : '<div class="meta">Everything else is up to date.</div>'}</div></div></div>`;
+    if (!L.length) { careBox.innerHTML = ""; laySlots(); return; }
+    const h = L[0], n = L.length - 1;
+    careBox.innerHTML = `<div class="card chc" data-care><div class="ch"><b>Care &amp; Renewals</b><span class="meta" aria-hidden="true">›</span></div><div class="rw"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--hl)" stroke-width="2.8"/><circle cx="18" cy="18" r="15" fill="none" stroke="${h.col}" stroke-width="2.8" pathLength="100" stroke-dasharray="${Math.round(h.frac * 100)} 100" stroke-linecap="round"/></svg><div class="cn"><div><b class="cl-${h.cls}">${esc(h.num)}</b><span>${esc(h.unit)}</span></div></div></div><div class="cnm">${esc(h.c.name)}</div><div class="cmore">${n > 0 ? "+" + n + " more coming up" : "All up to date"}</div></div>`;
+    laySlots();
   };
   careBox.onclick = () => { try { sessionStorage.setItem("moreSub", "Care & Renewals"); } catch (e) {} go({ tab: "more" }); };
+  const resBox = $("resBox");
+  const rmny = (n) => "RM " + Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  const drawRes = () => {
+    const R = D.savings.filter((g) => g.kind !== "p");
+    if (!R.length) { resBox.innerHTML = ""; laySlots(); return; }
+    const total = R.reduce((a, g) => a + Math.max(0, Number(g.saved || 0)), 0);
+    const dleft = (g) => (g.tdate ? Math.round((parse(g.tdate) - parse(td)) / 864e5) : null);
+    const top = R.slice().sort((a, b) => { const x = dleft(a), y = dleft(b), ax = x != null && x >= 0, ay = y != null && y >= 0; if (ax && ay) return x - y; if (ax) return -1; if (ay) return 1; return Number(b.saved || 0) - Number(a.saved || 0); }).slice(0, 2);
+    resBox.innerHTML = `<div class="card rsv" data-res><div class="ch"><b>Reserve</b><span class="meta" aria-hidden="true">›</span></div><div class="tot">${rmny(total)}</div><div class="meta">balance across ${R.length} goal${R.length > 1 ? "s" : ""}</div>${top.map((g) => { const sv = Math.max(0, Number(g.saved || 0)), tg = Number(g.target || 0), d = dleft(g); return `<div class="rr"><div class="rl"><span>${esc(g.name)}</span><span>${rmny(sv)}</span></div><div class="bar2"><i style="width:${tg ? Math.min(100, (sv / tg) * 100) : 0}%"></i></div>${g.kind === "t" && d != null && d >= 0 ? `<div class="cdn">${d} day${d === 1 ? "" : "s"} to go</div>` : ""}</div>`; }).join("")}</div>`;
+    laySlots();
+  };
+  resBox.onclick = () => go({ tab: "bills", seg: "Savings" });
 
   /* coming up */
   const upBox = $("upBox");
@@ -173,8 +188,8 @@ function mount(view) {
   };
   upBox.onclick = (e) => { const r = e.target.closest("[data-day]"); if (r) go({ tab: "plans", seg: "Calendar", day: r.dataset.day }); };
 
-  Object.keys(D).forEach((c) => offs.push(onSnapshot(collection(db, c), (s) => { D[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (q) drawSearch(); if (c === "events") drawUp(); if (c === "care") drawCare(); }, () => {})));
-  drawUp(); drawCare();
+  Object.keys(D).forEach((c) => offs.push(onSnapshot(collection(db, c), (s) => { D[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (q) drawSearch(); if (c === "events") drawUp(); if (c === "care") drawCare(); if (c === "savings") drawRes(); }, () => {})));
+  drawUp(); drawCare(); drawRes();
 
   return () => offs.forEach((f) => f && f());
 }
