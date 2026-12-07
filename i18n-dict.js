@@ -564,6 +564,11 @@ Add Care || Tambah jagaan || إضافة عناية
 Reserve || Rizab || احتياطي
 Debt || Hutang || دين
 From reserve || Dari rizab || من الاحتياطي
+km to go || km lagi || كم متبقٍ
+km over || km melebihi || كم زائد
+days late || hari lewat || يوم تأخير
+today || hari ini || اليوم
+Everything else is up to date. || Yang lain semua sudah dikemas kini. || كل شيء آخر محدّث.
 `;
 export const DICT = { ms: {}, ar: {} };
 for (const line of RAW.split("\n")) {
