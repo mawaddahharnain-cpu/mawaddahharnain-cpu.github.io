@@ -3,7 +3,7 @@ import { db, PEOPLE, myKey, esc, meta, icon, today, addDays, addMonths, dayLabel
 
 const col = collection(db, "tasks");
 const bcol = collection(db, "bills"), pcol = collection(db, "payments");
-const BILL_DAYS = 3; // bills show in Tasks this many days before they are due
+let BILL_DAYS = 3; // set in More: bills show in Tasks this many days before they are due
 let items = [], bills = [], pays = {}, unsubs = null;
 const listeners = new Set();
 const openState = { over: true, today: true, soon: true, done: false };
@@ -16,7 +16,8 @@ function watch(fn) {
     unsubs = [
       onSnapshot(col, (snap) => { items = snap.docs.map((d) => ({ id: d.id, ...d.data() })); ping(); }, () => toast("Could not load tasks. Check your connection.")),
       onSnapshot(bcol, (snap) => { bills = snap.docs.map((d) => ({ id: d.id, ...d.data() })); ping(); }, () => {}),
-      onSnapshot(pcol, (snap) => { pays = {}; snap.docs.forEach((d) => { pays[d.id] = d.data(); }); ping(); }, () => {})
+      onSnapshot(pcol, (snap) => { pays = {}; snap.docs.forEach((d) => { pays[d.id] = d.data(); }); ping(); }, () => {}),
+      onSnapshot(doc(db, "settings", "app"), (snap) => { BILL_DAYS = (snap.exists() && snap.data().lead) || 3; ping(); }, () => {})
     ];
   }
   listeners.add(fn); fn();
