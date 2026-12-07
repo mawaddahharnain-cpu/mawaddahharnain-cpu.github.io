@@ -68,11 +68,13 @@ function go(k) {
 function home(view) {
   view.innerHTML = `<header class="hdr"><div class="gt">${greet()}</div><h1 class="nm">Akmal &amp; Mawaddah</h1></header>
   <section class="hero"><div class="ph">${icon("cam")}</div><div class="big">${daysBetween(START, today())}</div><div class="hl">days together</div><div class="hs">Since 6 Sep 2026</div></section>
+  <div id="workBox"></div>
   <h2>Today</h2><div class="card" id="todayBox"></div>`;
-  const box = $("todayBox");
-  if (mods.tasks && mods.tasks.mountToday) return mods.tasks.mountToday(box);
-  box.innerHTML = '<p class="muted">Tasks are coming soon.</p>';
-  return null;
+  const box = $("todayBox"), offs = [];
+  if (mods.plans && mods.plans.mountWork) offs.push(mods.plans.mountWork($("workBox")));
+  if (mods.tasks && mods.tasks.mountToday) offs.push(mods.tasks.mountToday(box));
+  else box.innerHTML = '<p class="muted">Tasks are coming soon.</p>';
+  return () => offs.forEach((f) => f && f());
 }
 
 function moreFallback(view) {
