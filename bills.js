@@ -1,8 +1,8 @@
-import { collection, addDoc, updateDoc, setDoc, deleteDoc, doc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { collection, addDoc, updateDoc, setDoc, deleteDoc, doc, onSnapshot, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { db, myKey, esc, meta, icon, today, openSheet, closeSheet, confirmBox, toast, gestures, field, chips, chipValue, $ } from "./core.js";
 
-const bcol = collection(db, "bills"), pcol = collection(db, "payments");
-let bills = [], pays = {}, seg = "Bills", month = today().slice(0, 7);
+const bcol = collection(db, "bills"), pcol = collection(db, "payments"), scol = collection(db, "spending"), gcol = collection(db, "savings");
+let bills = [], pays = {}, spend = [], goals = [], seg = "Bills", month = today().slice(0, 7);
 const fail = () => toast("Could not save. Check your connection.");
 const MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const pad = (n) => String(n).padStart(2, "0");
@@ -18,6 +18,7 @@ const OC = { akmal: "var(--hb)", mawa: "var(--ac)", both: "var(--bo)" };
 const OW = { akmal: "Akmal’s", mawa: "Mawa’s", both: "Shared" };
 const OWN = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
 const REP = { monthly: "Monthly", yearly: "Yearly", once: "Once" };
+const CATS = [["Food", "food"], ["Household", "cart"], ["Bills", "loan"], ["Transport", "car"]];
 
 const IC = {
   home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
@@ -27,10 +28,15 @@ const IC = {
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
   phone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
   loan: '<rect x="2" y="6" width="20" height="13" rx="3"/><path d="M2 11h20"/>',
-  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  food: '<path d="M7 3v7M10 3v7M7 10a1.5 1.5 0 003 0M8.5 10v11M17 3c-2 2-3 5-3 8h3v10"/>',
+  cart: '<path d="M3 4h2l2.5 11h10L20 7H6.5"/><circle cx="9" cy="19" r="1"/><circle cx="17" cy="19" r="1"/>',
+  plane: '<path d="M21 3L3 11l6 2 2 6z"/><path d="M9 13L21 3"/>',
+  gift: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 13h18M12 8c-3-5-7-2-4 0M12 8c3-5 7-2 4 0"/>'
 };
 const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n] || IC.star}</svg>`;
 const ICONS = [["home", "Home"], ["car", "Car"], ["wifi", "Internet"], ["shield", "Insurance"], ["bolt", "Electric"], ["phone", "Phone"], ["loan", "Loan"], ["star", "Other"]];
+const GICONS = [["plane", "Travel"], ["home", "House"], ["car", "Car"], ["gift", "Gift"], ["shield", "Safety"], ["star", "Other"]];
 
 if (!document.getElementById("bills-css")) {
   const s = document.createElement("style"); s.id = "bills-css";
@@ -46,7 +52,8 @@ if (!document.getElementById("bills-css")) {
 select.in{padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px}
 .igrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .ig{border:1px solid var(--hl);background:var(--card);color:var(--mu);border-radius:16px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px;font:500 11px 'DM Sans',sans-serif}.ig.on{border-color:var(--ac);background:var(--tint);color:var(--ac);font-weight:700}
-.btn.sm{padding:10px 12px;font-size:14px}.bigmoney{font:600 38px/1 Fraunces,serif;margin:6px 0}`;
+.btn.sm{padding:10px 12px;font-size:14px}.bigmoney{font:600 38px/1 Fraunces,serif;margin:6px 0}
+.amt{font-weight:700;white-space:nowrap}.catr{margin:10px 0 0}.catr .gh{margin:0}.catr .bar{margin:5px 0 0}.gbar{padding:0 2px 12px 56px}.gbar .bar{margin:0}`;
   document.head.appendChild(s);
 }
 
@@ -68,7 +75,7 @@ function amountIn(b, M) {
 const payOf = (b, M) => pays[b.id + "_" + M];
 function rowsFor(M) { return bills.filter((b) => activeIn(b, M)).map((b) => { const p = payOf(b, M); return { b, paid: !!p, amt: p && p.amount != null ? p.amount : amountIn(b, M) }; }); }
 
-/* ---- drawing ---- */
+/* ---- drawing: bills ---- */
 function rowHtml(r, M, cur) {
   const { b } = r, d = dueISO(b, M);
   const right = cur ? (r.paid ? '<button class="pill ok" data-act="undo">Paid ✓</button>' : '<button class="pill on" data-act="pay">Pay</button>') : `<span class="pill ${r.paid ? "ok" : ""}">${r.paid ? "Paid" : "Unpaid"}</span>`;
@@ -108,19 +115,50 @@ function billsHtml() {
   return h;
 }
 
-function draw(root) {
-  root.innerHTML = `<h1>${esc(seg)}</h1><div class="seg">${["Bills", "Spending", "Savings"].map((s) => `<button data-seg="${s}" class="${s === seg ? "on" : ""}">${s}</button>`).join("")}</div>` +
-    (seg === "Bills" ? billsHtml() : `<div class="card"><p class="muted">${esc(seg)} is coming next.</p></div>`);
-  syncFab();
-}
-function syncFab() {
-  const w = $("fabwrap"), on = seg === "Bills";
-  w.innerHTML = on ? `<button class="btn fab" aria-label="New commitment">${icon("plus")}</button>` : "";
-  if (on && w.firstChild) w.firstChild.onclick = () => billForm();
-  $("app").classList.toggle("has-fab", on);
+/* ---- drawing: spending ---- */
+const catIcon = (c) => (CATS.find((x) => x[0] === c) || [0, "star"])[1];
+function spendingHtml() {
+  const cur = month === curYM();
+  const rows = spend.filter((s) => (s.date || "").slice(0, 7) === month).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  let h = navHtml(cur);
+  if (!rows.length) return h + `<div class="card"><p class="muted">${cur ? "No spending logged yet this month. Tap the + button to add one." : "No spending recorded for this month."}</p></div>`;
+  const total = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const by = (c) => rows.filter((r) => r.category === c).reduce((s, r) => s + Number(r.amount || 0), 0);
+  h += `<div class="card"><div class="meta">Spent this month</div><div class="bigmoney">${money(total)}</div>${meta(rows.length + (rows.length === 1 ? " item" : " items"))}`;
+  CATS.forEach(([c]) => { const a = by(c); if (a > 0) h += `<div class="catr"><div class="gh"><b>${esc(c)}</b><span class="meta">${money(a)}</span></div><div class="bar"><i style="width:${(a / total) * 100}%"></i></div></div>`; });
+  h += "</div>";
+  h += `<div class="card">${rows.map((r) => `<div class="swc" data-id="${esc(r.id)}"><div class="row"><div class="ico" style="color:${OC[r.paidBy] || OC.both}">${svg(catIcon(r.category))}</div><div class="t"><b>${esc(r.name || r.category)}</b>${meta(r.category, dueLabel(r.date), OWN[r.paidBy], r.detail)}</div><span class="amt">${money(r.amount)}</span></div></div>`).join("")}</div>`;
+  h += '<div class="hint">Swipe left to delete · Double tap to edit</div>';
+  return h;
 }
 
-/* ---- actions ---- */
+/* ---- drawing: savings ---- */
+function savingsHtml() {
+  if (!goals.length) return '<div class="card"><p class="muted">No savings goals yet. Tap the + button to start one.</p></div>';
+  const saved = goals.reduce((s, g) => s + Number(g.saved || 0), 0);
+  let h = `<div class="card"><div class="meta">Saved so far</div><div class="bigmoney">${money(saved)}</div>${meta(goals.length + (goals.length === 1 ? " goal" : " goals"))}</div>`;
+  h += `<div class="card">${goals.slice().sort((a, b) => (a.name || "").localeCompare(b.name || "")).map((g) => {
+    const sv = Number(g.saved || 0), tg = Number(g.target || 0), done = tg > 0 && sv >= tg, pc = tg ? Math.min(100, (sv / tg) * 100) : 0;
+    const right = done ? '<span class="pill ok">Goal reached!</span>' : '<button class="pill on" data-add>Add money</button>';
+    return `<div class="swc" data-id="${esc(g.id)}"><div><div class="row"><div class="ico" style="color:var(--ac)">${svg(g.icon)}</div><div class="t"><b>${esc(g.name)}</b>${meta(money(sv) + " of " + money(tg), g.monthly ? money(g.monthly) + " a month" : "")}</div>${right}</div><div class="gbar"><div class="bar"><i style="width:${pc}%"></i></div></div></div></div>`;
+  }).join("")}</div><div class="hint">Swipe left to delete · Double tap to edit</div>`;
+  return h;
+}
+
+function draw(root) {
+  root.innerHTML = `<h1>${esc(seg)}</h1><div class="seg">${["Bills", "Spending", "Savings"].map((s) => `<button data-seg="${s}" class="${s === seg ? "on" : ""}">${s}</button>`).join("")}</div>` +
+    (seg === "Bills" ? billsHtml() : seg === "Spending" ? spendingHtml() : savingsHtml());
+  syncFab();
+}
+const fabRun = () => (seg === "Bills" ? billForm() : seg === "Spending" ? spendForm() : goalForm());
+function syncFab() {
+  const w = $("fabwrap");
+  w.innerHTML = `<button class="btn fab" aria-label="${seg === "Bills" ? "New commitment" : seg === "Spending" ? "Log spending" : "New savings goal"}">${icon("plus")}</button>`;
+  w.firstChild.onclick = fabRun;
+  $("app").classList.add("has-fab");
+}
+
+/* ---- actions: bills ---- */
 const find = (id) => bills.find((b) => b.id === id);
 function pay(id) {
   const b = find(id); if (!b) return;
@@ -187,6 +225,74 @@ function billForm(b) {
   };
 }
 
+/* ---- actions: spending ---- */
+function spendForm(s) {
+  const e = s || {}, edit = !!s;
+  const defDate = e.date || (month === curYM() ? today() : month + "-01");
+  openSheet(`<h3>${edit ? "Edit spending" : "Log spending"}</h3>
+  ${field("Spending name", `<input class="in" id="s_n" maxlength="60" placeholder="Like Petrol or Parking" value="${esc(e.name || "")}">`)}
+  <div class="two">${field("Amount (RM)", `<input class="in" id="s_a" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.amount != null ? e.amount : ""}">`)}
+  ${field("Date", `<input class="in" id="s_d" type="date" value="${esc(defDate)}">`)}</div>
+  ${field("Category", chips("s_c", CATS.map(([c]) => [c, c]), e.category || "Food"))}
+  ${field("Paid by", chips("s_p", [["akmal", "Akmal"], ["mawa", "Mawa"]], e.paidBy || myKey()))}
+  ${field("Detail (optional)", `<input class="in" id="s_t" maxlength="120" value="${esc(e.detail || "")}">`)}
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="s_save">Save</button></div>`);
+  $("s_save").onclick = () => {
+    const name = $("s_n").value.trim(), amount = parseFloat($("s_a").value), date = $("s_d").value;
+    if (!name) { toast("Add a spending name"); return; }
+    if (!(amount > 0) || amount > 1e7) { toast("Add the amount"); return; }
+    if (!date) { toast("Pick the date"); return; }
+    const data = { name, amount, date, category: chipValue("s_c"), paidBy: chipValue("s_p"), detail: $("s_t").value.trim() };
+    closeSheet();
+    if (edit) updateDoc(doc(db, "spending", s.id), data).then(() => toast("Spending updated")).catch(fail);
+    else addDoc(scol, { ...data, createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Spending saved")).catch(fail);
+  };
+}
+async function delSpend(id) {
+  const s = spend.find((x) => x.id === id); if (!s) return;
+  if (await confirmBox({ title: "Delete this spending?", msg: `“${s.name || s.category}” (${money(s.amount)}) will be removed.` })) deleteDoc(doc(db, "spending", id)).then(() => toast("Deleted")).catch(fail);
+}
+
+/* ---- actions: savings ---- */
+function goalForm(g) {
+  const e = g || {}, edit = !!g;
+  openSheet(`<h3>${edit ? "Edit goal" : "New savings goal"}</h3>
+  ${field("Goal name", `<input class="in" id="g_n" maxlength="60" placeholder="Like Umrah trip" value="${esc(e.name || "")}">`)}
+  <div class="two">${field("Target (RM)", `<input class="in" id="g_t" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.target != null ? e.target : ""}">`)}
+  ${field("Saved already (RM)", `<input class="in" id="g_s" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.saved != null ? e.saved : ""}">`)}</div>
+  ${field("Save each month (optional)", `<input class="in" id="g_m" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.monthly ? e.monthly : ""}">`)}
+  ${field("Icon", `<div class="igrid" id="g_i">${GICONS.map(([k, l]) => `<button type="button" class="ig ${k === (e.icon || "plane") ? "on" : ""}" data-k="${k}">${svg(k)}${l}</button>`).join("")}</div>`)}
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="g_save">Save</button></div>`);
+  $("g_i").onclick = (ev) => { const k = ev.target.closest(".ig"); if (!k) return; [...$("g_i").children].forEach((x) => x.classList.remove("on")); k.classList.add("on"); };
+  $("g_save").onclick = () => {
+    const name = $("g_n").value.trim(), target = parseFloat($("g_t").value), saved = parseFloat($("g_s").value) || 0, monthly = parseFloat($("g_m").value) || 0;
+    if (!name) { toast("Add a goal name"); return; }
+    if (!(target > 0) || target > 1e9) { toast("Add the target amount"); return; }
+    const on = $("g_i").querySelector(".on"), icn = on ? on.dataset.k : "star";
+    const data = { name, target, saved, monthly, icon: icn };
+    closeSheet();
+    if (edit) updateDoc(doc(db, "savings", g.id), data).then(() => toast("Goal updated")).catch(fail);
+    else addDoc(gcol, { ...data, createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Goal saved")).catch(fail);
+  };
+}
+function addMoney(id) {
+  const g = goals.find((x) => x.id === id); if (!g) return;
+  openSheet(`<h3>Add to ${esc(g.name)}</h3><div class="meta">${money(g.saved || 0)} of ${money(g.target)}</div>
+  <div style="margin-top:12px">${field("Amount (RM)", '<input class="in" id="m_a" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0">')}</div>
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="m_save">Add</button></div>`);
+  $("m_save").onclick = () => {
+    const a = parseFloat($("m_a").value);
+    if (!(a > 0) || a > 1e9) { toast("Add the amount"); return; }
+    const reached = Number(g.saved || 0) < Number(g.target) && Number(g.saved || 0) + a >= Number(g.target);
+    closeSheet();
+    updateDoc(doc(db, "savings", id), { saved: increment(a) }).then(() => toast(reached ? "Goal reached!" : "Money added")).catch(fail);
+  };
+}
+async function delGoal(id) {
+  const g = goals.find((x) => x.id === id); if (!g) return;
+  if (await confirmBox({ title: "Delete this goal?", msg: `“${g.name}” and its saved amount will be removed.` })) deleteDoc(doc(db, "savings", id)).then(() => toast("Deleted")).catch(fail);
+}
+
 /* ---- the tab ---- */
 function render(view) {
   view.innerHTML = '<div id="bw"></div>';
@@ -195,14 +301,17 @@ function render(view) {
   const redraw = () => draw(root);
   const u1 = onSnapshot(bcol, (s) => { bills = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => toast("Could not load bills. Check your connection."));
   const u2 = onSnapshot(pcol, (s) => { pays = {}; s.docs.forEach((d) => { pays[d.id] = d.data(); }); redraw(); }, () => {});
+  const u3 = onSnapshot(scol, (s) => { spend = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => toast("Could not load spending. Check your connection."));
+  const u4 = onSnapshot(gcol, (s) => { goals = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => toast("Could not load savings. Check your connection."));
   redraw();
   root.addEventListener("click", (e) => {
     const t = e.target, row = t.closest("[data-id]");
     const sg = t.closest("[data-seg]"); if (sg) { seg = sg.dataset.seg; redraw(); return; }
     const mb = t.closest("[data-m]"); if (mb) { if (!mb.disabled) { month = addM(month, parseInt(mb.dataset.m, 10)); if (month > curYM()) month = curYM(); redraw(); } return; }
     const rs = t.closest("[data-restore]"); if (rs) { restore(rs.dataset.restore); return; }
+    if (t.closest("[data-add]") && row) { addMoney(row.dataset.id); return; }
     const act = t.closest("[data-act]"); if (act && row) { if (act.dataset.act === "pay") pay(row.dataset.id); else undo(row.dataset.id); return; }
-    if (!row || t.closest("button")) return;
+    if (seg !== "Bills" || !row || t.closest("button")) return;
     if (Date.now() - lastEdit < 500) return;
     clearTimeout(tapTimer); tapTimer = setTimeout(() => history(row.dataset.id), 320);
   });
@@ -212,8 +321,16 @@ function render(view) {
     const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) < 50) return;
     month = addM(month, d < 0 ? 1 : -1); if (month > curYM()) month = curYM(); redraw();
   });
-  gestures(root, { del: stop, edit: (id) => { clearTimeout(tapTimer); lastEdit = Date.now(); const b = find(id); if (b && month === curYM()) billForm(b); } });
-  return () => { u1(); u2(); clearTimeout(tapTimer); };
+  gestures(root, {
+    del: (id) => (seg === "Bills" ? stop(id) : seg === "Spending" ? delSpend(id) : delGoal(id)),
+    edit: (id) => {
+      clearTimeout(tapTimer); lastEdit = Date.now();
+      if (seg === "Bills") { const b = find(id); if (b && month === curYM()) billForm(b); }
+      else if (seg === "Spending") { const s = spend.find((x) => x.id === id); if (s) spendForm(s); }
+      else { const g = goals.find((x) => x.id === id); if (g) goalForm(g); }
+    }
+  });
+  return () => { u1(); u2(); u3(); u4(); clearTimeout(tapTimer); };
 }
 
-export default { render, fab: { label: "New commitment", run: () => billForm() } };
+export default { render, fab: { label: "Add", run: () => fabRun() } };
