@@ -124,10 +124,9 @@ function cycSheet() {
   };
 }
 function pregSheet() {
-  openSheet(`<h3>Pregnancy mode</h3><div class="meta" style="margin:-8px 0 12px">Optional. Enter one of the two dates. If your clinic gave you a due date, use that one.</div>
+  openSheet(`<h3>Pregnancy mode</h3>
   ${field("First day of last period", '<input class="in" id="pgl" type="date">')}${field("Due date from clinic (optional)", '<input class="in" id="pgd" type="date">')}
   <div class="srow"><div class="t"><b>Share with Akmal</b><div class="meta">Private to you unless you turn this on</div></div><button class="sw" data-sw aria-label="Share pregnancy with Akmal"></button></div>
-  <div class="meta" style="margin-top:6px">Dates are estimates. Cycle tracking pauses while this is on.</div>
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" data-save>Save</button></div>`);
   const sh = $("sheet"); wireSheet(sh);
   sh.querySelector("[data-save]").onclick = () => {
@@ -143,7 +142,6 @@ function pgEdit() {
   const g = C.preg, p = pgS();
   openSheet(`<h3>Mawa’s pregnancy</h3><div class="meta" style="margin:-8px 0 12px">${p.w} weeks ${p.d} days · Month ${p.mo} · ${p.tri}<br>${p.left >= 0 ? "Due " + fmt(g.due) + " · " + p.left + " days to go" : "Past the due date by " + -p.left + " days"}</div>
   ${field("First day of last period", `<input class="in" id="pgl" type="date" value="${esc(g.lmp)}">`)}${field("Due date", `<input class="in" id="pgd" type="date" value="${esc(g.due)}">`)}
-  <div class="meta" style="margin:-6px 0 14px">If your doctor gave a due date after a scan, use that. Dates are estimates.</div>
   <div class="srow"><div class="t"><b>Share with Akmal</b><div class="meta">Private to you unless this is on</div></div><button class="sw ${g.share ? "on" : ""}" data-sw aria-label="Share pregnancy with Akmal"></button></div>
   <div class="acts" style="justify-content:space-between;flex-wrap:wrap;margin:10px 0 0"><button class="btn ghost sm" data-off>Turn off pregnancy mode</button><button class="btn ghost sm" data-del>Delete all data</button></div>
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" data-save>Save</button></div>`);
