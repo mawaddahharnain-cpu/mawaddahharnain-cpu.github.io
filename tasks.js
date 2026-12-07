@@ -1,18 +1,63 @@
-import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { collection, addDoc, updateDoc, setDoc, deleteDoc, doc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { db, PEOPLE, myKey, esc, meta, icon, today, addDays, addMonths, dayLabel, openSheet, closeSheet, confirmBox, toast, gestures, field, chips, chipValue, $ } from "./core.js";
 
 const col = collection(db, "tasks");
-let items = [], unsub = null;
+const bcol = collection(db, "bills"), pcol = collection(db, "payments");
+const BILL_DAYS = 3; // bills show in Tasks this many days before they are due
+let items = [], bills = [], pays = {}, unsubs = null;
 const listeners = new Set();
 const openState = { over: true, today: true, soon: true, done: false };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const fail = () => toast("Could not save. Check your connection.");
 
 function watch(fn) {
-  if (!unsub) unsub = onSnapshot(col, (snap) => { items = snap.docs.map((d) => ({ id: d.id, ...d.data() })); listeners.forEach((f) => f()); }, () => toast("Could not load tasks. Check your connection."));
+  if (!unsubs) {
+    const ping = () => listeners.forEach((f) => f());
+    unsubs = [
+      onSnapshot(col, (snap) => { items = snap.docs.map((d) => ({ id: d.id, ...d.data() })); ping(); }, () => toast("Could not load tasks. Check your connection.")),
+      onSnapshot(bcol, (snap) => { bills = snap.docs.map((d) => ({ id: d.id, ...d.data() })); ping(); }, () => {}),
+      onSnapshot(pcol, (snap) => { pays = {}; snap.docs.forEach((d) => { pays[d.id] = d.data(); }); ping(); }, () => {})
+    ];
+  }
   listeners.add(fn); fn();
   return () => listeners.delete(fn);
 }
+
+/* ---- bills shown as tasks (amounts and details are edited in Bills only) ---- */
+const pad2 = (n) => String(n).padStart(2, "0");
+const addM = (ym, n) => { const [y, m] = ym.split("-").map(Number), d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; };
+const monthsBetween = (a, b) => { const [y1, m1] = a.split("-").map(Number), [y2, m2] = b.split("-").map(Number); return (y2 - y1) * 12 + (m2 - m1); };
+const dim = (M) => { const [y, m] = M.split("-").map(Number); return new Date(y, m, 0).getDate(); };
+const dueISO = (b, M) => `${M}-${pad2(Math.min(b.day || 1, dim(M)))}`;
+const money = (n) => "RM " + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+function activeIn(b, M) {
+  if (M < b.start) return false;
+  if (b.end && M > b.end) return false;
+  if (b.stoppedFrom && M >= b.stoppedFrom) return false;
+  if (b.repeat === "once") return M === b.start;
+  if (b.repeat === "yearly") return monthsBetween(b.start, M) % 12 === 0;
+  return true;
+}
+function amountIn(b, M) {
+  const h = (b.amounts || []).slice().sort((p, q) => (p.from < q.from ? -1 : 1));
+  let a = h.length ? h[0].amount : 0;
+  h.forEach((x) => { if (x.from <= M) a = x.amount; });
+  return a;
+}
+function billTasks() {
+  const td = today(), cur = td.slice(0, 7), cut = Date.now() - 14 * 864e5, out = [];
+  bills.forEach((b) => {
+    [addM(cur, -1), cur, addM(cur, 1)].forEach((M) => {
+      if (!activeIn(b, M)) return;
+      const due = dueISO(b, M), p = pays[b.id + "_" + M];
+      const base = { id: "bill|" + b.id + "|" + M, isBill: true, billId: b.id, ym: M, t: b.name, due, who: b.owner, amount: p && p.amount != null ? p.amount : amountIn(b, M) };
+      if (p) { if (ms(p.paidAt) >= cut) out.push({ ...base, done: true, doneBy: p.paidBy, doneAt: p.paidAt }); }
+      else if (td >= addDays(due, -BILL_DAYS)) out.push({ ...base, done: false });
+    });
+  });
+  return out;
+}
+const all = () => items.concat(billTasks());
 
 const ms = (t) => (t && t.toMillis ? t.toMillis() : Date.now());
 function sectionOf(t, td) { if (t.done) return "done"; if (!t.due || t.due === td) return "today"; return t.due < td ? "over" : "soon"; }
@@ -23,13 +68,14 @@ function rowHtml(t, td) {
   const who = PEOPLE[t.who] ? PEOPLE[t.who].name : "";
   const due = t.due ? (t.due === td ? "Today" : dayLabel(t.due)) : "";
   const by = done && PEOPLE[t.doneBy] ? "Done by " + PEOPLE[t.doneBy].name : "";
-  return `<div class="swc" data-id="${esc(t.id)}"><div class="row ${done ? "done-t" : ""}"><button class="chk ${rep ? "rep" : ""} ${done ? "done" : ""}" data-tick aria-label="${done ? "Mark as not done" : "Mark as done"}">${icon("tick")}</button><div class="t"><b>${esc(t.t)}</b>${meta(who, due, rep ? cap(t.rep) : "", by)}${t.note ? `<div class="meta note">${esc(t.note)}</div>` : ""}</div></div></div>`;
+  const bill = t.isBill ? "Bill · " + money(t.amount) : "";
+  return `<div class="swc" data-id="${esc(t.id)}"><div class="row ${done ? "done-t" : ""}"><button class="chk ${rep ? "rep" : ""} ${done ? "done" : ""}" data-tick aria-label="${done ? "Mark as not done" : "Mark as done"}">${icon("tick")}</button><div class="t"><b>${esc(t.t)}</b>${meta(who, due, bill, rep ? cap(t.rep) : "", by.replace("Done by", t.isBill ? "Paid by" : "Done by"))}${t.note ? `<div class="meta note">${esc(t.note)}</div>` : ""}</div></div></div>`;
 }
 
 function groups() {
   const td = today(), cut = Date.now() - 14 * 864e5;
   const by = { over: [], today: [], soon: [], done: [] };
-  items.forEach((t) => { const s = sectionOf(t, td); if (s === "done" && ms(t.doneAt) < cut) return; by[s].push(t); });
+  all().forEach((t) => { const s = sectionOf(t, td); if (s === "done" && ms(t.doneAt) < cut) return; by[s].push(t); });
   by.over.sort((a, b) => (a.due < b.due ? -1 : 1));
   by.soon.sort((a, b) => (a.due < b.due ? -1 : 1));
   by.today.sort((a, b) => ms(a.createdAt) - ms(b.createdAt));
@@ -48,10 +94,17 @@ function bind(root) {
   if (root.dataset.bound) return; root.dataset.bound = "1";
   root.addEventListener("click", (e) => { const b = e.target.closest("[data-tick]"); if (!b) return; const r = b.closest(".swc"); if (r) tick(r.dataset.id); });
   root.addEventListener("toggle", (e) => { const g = e.target.dataset && e.target.dataset.g; if (g) openState[g] = e.target.open; }, true);
-  gestures(root, { del: remove, edit: (id) => { const t = items.find((x) => x.id === id); if (t) form(t); } });
+  gestures(root, { del: remove, edit: (id) => { if (id.startsWith("bill|")) { toast("Edit amount and details in Bills"); return; } const t = items.find((x) => x.id === id); if (t) form(t); } });
+}
+
+async function tickBill(t) {
+  const ref = doc(db, "payments", t.billId + "_" + t.ym);
+  if (!t.done) setDoc(ref, { billId: t.billId, month: t.ym, amount: t.amount, paidAt: serverTimestamp(), paidBy: myKey() }).then(() => toast("Bill marked as paid")).catch(fail);
+  else if (await confirmBox({ title: "Undo paid?", msg: `“${t.t}” will go back to unpaid.`, ok: "Yes, undo", cancel: "Keep paid" })) deleteDoc(ref).catch(fail);
 }
 
 function tick(id) {
+  if (id.startsWith("bill|")) { const b = all().find((x) => x.id === id); if (b) tickBill(b); return; }
   const t = items.find((x) => x.id === id); if (!t) return;
   const ref = doc(db, "tasks", id);
   if (!t.done) {
@@ -64,6 +117,7 @@ function tick(id) {
 }
 
 async function remove(id) {
+  if (id.startsWith("bill|")) { toast("Bills are removed or stopped in Bills"); return; }
   const t = items.find((x) => x.id === id); if (!t) return;
   if (await confirmBox({ title: "Remove this task?", msg: `“${t.t}” will be removed for both of you.` })) deleteDoc(doc(db, "tasks", id)).then(() => toast("Removed")).catch(fail);
 }
