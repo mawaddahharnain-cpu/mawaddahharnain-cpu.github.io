@@ -521,6 +521,46 @@ Verily, in the remembrance of Allah do hearts find rest. || Ingatlah, dengan men
 Whoever believes in Allah and the Last Day, let him speak good or remain silent. || Sesiapa yang beriman kepada Allah dan hari akhirat, hendaklah berkata baik atau diam. || مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ
 Whoever does not thank people does not thank Allah. || Sesiapa yang tidak berterima kasih kepada manusia, tidak bersyukur kepada Allah. || مَنْ لَا يَشْكُرِ النَّاسَ لَا يَشْكُرِ اللَّهَ
 Whoever is not merciful to others will not be shown mercy. || Sesiapa yang tidak mengasihi, tidak akan dikasihi. || مَنْ لَا يَرْحَمْ لَا يُرْحَمْ
+Care & Renewals || Jagaan & Pembaharuan || العناية والتجديدات
+Car, road tax, check-ups || Kereta, cukai jalan, pemeriksaan || السيارة، ضريبة الطريق، الفحوصات
+Nothing here yet. Tap the + button to add a car service, road tax or check-up. || Belum ada apa-apa. Tekan butang + untuk tambah servis kereta, cukai jalan atau pemeriksaan. || لا شيء هنا بعد. اضغط + لإضافة صيانة سيارة أو ضريبة طريق أو فحص.
+Tap the arrow for history · Double tap to edit · Swipe left to remove || Tekan anak panah untuk sejarah · Ketik dua kali untuk ubah · Leret kiri untuk buang || اضغط السهم للسجل · اضغط مرتين للتعديل · اسحب لليسار للحذف
+Mark done || Tanda selesai || تم الإنجاز
+Mileage || Jarak perjalanan || المسافة المقطوعة
+Mileage (km) || Jarak perjalanan (km) || المسافة (كم)
+Mileage now (km) || Jarak sekarang (km) || المسافة الآن (كم)
+Next service at (km) || Servis seterusnya pada (km) || الصيانة القادمة عند (كم)
+Next due date || Tarikh akhir seterusnya || تاريخ الاستحقاق القادم
+Track mileage || Jejak jarak perjalanan || تتبع المسافة
+Appointment (optional) || Temu janji (pilihan) || موعد (اختياري)
+What was done (optional) || Apa yang dibuat (pilihan) || ما تم إنجازه (اختياري)
+No repeat || Tidak berulang || بدون تكرار
+Every 3 months || Setiap 3 bulan || كل 3 أشهر
+Every 6 months || Setiap 6 bulan || كل 6 أشهر
+Every 2 years || Setiap 2 tahun || كل سنتين
+Every 5 years || Setiap 5 tahun || كل 5 سنوات
+km now || km sekarang || كم الآن
+km to next service || km ke servis seterusnya || كم للصيانة القادمة
+Remove this item? || Padam item ini? || حذف هذا العنصر؟
+Remove this record? || Padam rekod ini? || حذف هذا السجل؟
+Yes, remove || Ya, buang || نعم، احذف
+Keep it || Kekalkan || أبقه
+Nothing yet. || Belum ada. || لا شيء بعد.
+Bookings || Tempahan || الحجوزات
+Booked || Ditempah || تم الحجز
+New booking || Tempahan baru || حجز جديد
+New stop || Hentian baru || محطة جديدة
+Flight || Penerbangan || رحلة جوية
+Return || Pulang || العودة
+Travel card || Kad perjalanan || بطاقة السفر
+Hotel || Hotel || فندق
+Date and time || Tarikh dan masa || التاريخ والوقت
+End date (optional) || Tarikh tamat (pilihan) || تاريخ الانتهاء (اختياري)
+days to go || hari lagi || يوم متبقٍ
+Itinerary || Jadual perjalanan || برنامج الرحلة
+Earlier || Sebelum ini || سابقًا
+Undo this payment? || Batalkan bayaran ini? || التراجع عن هذه الدفعة؟
+Add Care || Tambah jagaan || إضافة عناية
 `;
 export const DICT = { ms: {}, ar: {} };
 for (const line of RAW.split("\n")) {
