@@ -42,6 +42,7 @@ const IC = {
   pin: '<path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',
   chev: '<path d="M6 9l6 6 6-6"/>',
+  heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'
 };
 const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n] || IC.star}</svg>`;
@@ -50,7 +51,9 @@ const GICONS = [["plane", "Travel"], ["home", "House"], ["car", "Car"], ["gift",
 
 if (!document.getElementById("bills-css2")) {
   const s2 = document.createElement("style"); s2.id = "bills-css2";
-  s2.textContent = `.donut{display:flex;align-items:center;gap:16px}.donut>svg{width:120px;height:120px;flex:none;transform:rotate(-90deg);stroke-width:6}
+  s2.textContent = `.sp2{background:linear-gradient(120deg,color-mix(in srgb,var(--hb) 16%,var(--card)),color-mix(in srgb,var(--ac) 16%,var(--card)))}.sp2 .tt{text-align:center}.sp2 .stot{font:600 30px/1.1 Fraunces,Georgia,serif}.sp2 .hv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin-top:12px}.sp2 .hf{text-align:center;min-width:0}.av2{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;margin:0 auto 5px}.sp2 .hf small{display:block;font-size:12px;color:var(--mu)}.sp2 .hf b{font:600 20px Fraunces,Georgia,serif;white-space:nowrap}.sp2 .ht{width:28px;height:28px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--ac)}.sp2 .ht svg{width:14px;height:14px;fill:currentColor}.sp2 .stk{display:flex;height:12px;border-radius:99px;overflow:hidden;gap:2px;margin:16px 0 8px}.sp2 .stk i{display:block;height:100%;min-width:3px}.schips{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mu)}.schips i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-inline-end:5px}
+.sdh{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mu);font-weight:700;margin:14px 2px 4px}.sci{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;color:#fff}.sci svg{width:19px;height:19px}.pd{width:9px;height:9px;border-radius:50%;flex:none}
+.donut{display:flex;align-items:center;gap:16px}.donut>svg{width:120px;height:120px;flex:none;transform:rotate(-90deg);stroke-width:6}
 .lg{font-size:13px;color:var(--mu)}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px}
 .add{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--tint);color:var(--ac);border-radius:999px;padding:8px;font:700 13px 'DM Sans',sans-serif;flex:none;width:34px;height:34px;justify-content:center}.add svg{width:18px;height:18px;stroke-width:2.2}.bar.po i{background:#6b7bea}.pnum{flex:none;width:22px;height:22px;border-radius:50%;background:var(--hl);color:var(--mu);font-size:12px;font-weight:700;display:inline-grid;place-items:center;margin-right:8px}.pnum.n1{background:var(--ac);color:#fff}
 .swc .ch{gap:8px}
@@ -155,18 +158,30 @@ function billsHtml() {
 }
 
 /* ---- drawing: spending ---- */
+const CI = { Food: '<path d="M5 3v8a3 3 0 006 0V3M8 3v18M16 3c-2 0-3 3-3 6s1 4 3 4v8"/>', Household: '<path d="M3 11l9-7 9 7v9H3z"/>', Bills: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>', Transport: '<path d="M5 16V9l2-4h10l2 4v7M5 16h14M7 19v-3M17 19v-3M5 11h14"/>', Care: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>' };
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function dayHead(iso) {
+  const t = today(), y = new Date(t + "T00:00:00"); y.setDate(y.getDate() - 1);
+  const yi = `${y.getFullYear()}-${pad(y.getMonth() + 1)}-${pad(y.getDate())}`;
+  if (iso === t) return "Today"; if (iso === yi) return "Yesterday";
+  const d = new Date(iso + "T00:00:00"); return isNaN(d) ? "No date" : `${WD[d.getDay()]}, ${d.getDate()} ${MN[d.getMonth()]}`;
+}
 function spendingHtml() {
   const cur = month === curYM();
   const rows = spend.filter((s) => (s.date || "").slice(0, 7) === month).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   let h = navHtml(cur);
   if (!rows.length) return h + `<div class="card"><p class="muted">${cur ? "No spending logged yet this month. Tap the + button to add one." : "No spending recorded for this month."}</p></div>${cur ? "" : '<div class="hint">Past month, view only</div>'}`;
-  const total = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
-  const sums = CATS.map(([c]) => rows.filter((r) => r.category === c).reduce((s, r) => s + Number(r.amount || 0), 0));
-  const by = (n) => rows.filter((r) => r.paidBy === n).reduce((s, r) => s + Number(r.amount || 0), 0);
-  let off = 0;
-  const arcs = CATS.map((c, i) => { const pc = total ? (sums[i] / total) * 100 : 0, a = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${c[1]}" stroke-width="6" stroke-dasharray="${pc} ${100 - pc}" stroke-dashoffset="${-off}"/>`; off += pc; return a; }).join("");
-  h += `<div class="card donut"><svg viewBox="0 0 42 42" aria-hidden="true">${arcs}</svg><div><b style="font:600 24px Fraunces,serif">${money(total)}</b>${meta("Akmal " + money(by("akmal")), "Mawa " + money(by("mawa")))}${CATS.map((c, i) => `<div class="lg"><i style="background:${c[1]}"></i>${esc(c[0])} ${total ? Math.round((sums[i] / total) * 100) : 0}%</div>`).join("")}</div></div>`;
-  h += `<div class="card">${rows.map((r) => `<div class="swc" data-id="${esc(r.id)}"><div class="row"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${CASH}</svg></div><div class="t"><b>${esc(r.name || r.category)}</b>${meta(r.category, "Paid by " + (OWN[r.paidBy] || ""), r.detail)}</div><b class="amt">${money(r.amount)}</b></div></div>`).join("")}</div>`;
+  const amt = (r) => Number(r.amount || 0), sum = (L) => L.reduce((s, r) => s + amt(r), 0);
+  const total = sum(rows), by = (n) => sum(rows.filter((r) => r.paidBy === n));
+  const col = (c) => (CATS.find((x) => x[0] === c) || [c, "#b9a3b0"])[1];
+  const cats = [...new Set(rows.map((r) => r.category || "Other"))].map((c) => ({ c, v: sum(rows.filter((r) => (r.category || "Other") === c)) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  const half = (p) => `<div class="hf"><span class="av2" style="background:${OC[p]}">${p === "akmal" ? "A" : "M"}</span><small>${OWN[p]} paid</small><b>${money(by(p))}</b></div>`;
+  h += `<div class="card sp2"><div class="tt"><div class="meta">Spent together</div><b class="stot">${money(total)}</b></div><div class="hv">${half("akmal")}<span class="ht">${svg("heart")}</span>${half("mawa")}</div>${total > 0 ? `<div class="stk">${cats.map((x) => `<i style="width:${(x.v / total) * 100}%;background:${col(x.c)}"></i>`).join("")}</div><div class="schips">${cats.map((x) => `<span><i style="background:${col(x.c)}"></i>${esc(x.c)} ${Math.round((x.v / total) * 100)}%</span>`).join("")}</div>` : ""}</div>`;
+  const days = [...new Set(rows.map((r) => r.date || ""))];
+  h += days.map((d) => {
+    const L = rows.filter((r) => (r.date || "") === d);
+    return `<div class="sdh"><span>${esc(dayHead(d))}</span><span>${money(sum(L))}</span></div><div class="card" style="padding:4px 16px">${L.map((r) => `<div class="${cur ? "swc" : "sr"}" data-id="${esc(r.id)}"><div class="row"><span class="sci" style="background:color-mix(in srgb,${col(r.category)} 82%,#3b2432)"><svg viewBox="0 0 24 24" aria-hidden="true">${CI[r.category] || CASH}</svg></span><div class="t"><b>${esc(r.name || r.category)}</b>${meta(r.category, r.detail)}</div><span class="pd" style="background:${OC[r.paidBy] || OC.both}" aria-label="Paid by ${esc(OWN[r.paidBy] || "")}"></span><b class="amt">${money(r.amount)}</b></div></div>`).join("")}</div>`;
+  }).join("");
   h += `<div class="hint">${cur ? "Swipe left to delete · Double tap to edit" : "Past month, view only"}</div>`;
   return h;
 }
