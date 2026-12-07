@@ -13,7 +13,21 @@ const QUOTES = [
   ["Our Lord, grant us joy in our spouses and children.", "Quran 25:74"],
   ["Whoever does not thank people does not thank Allah.", "Hadith, Abu Dawud"],
   ["Make things easy and do not make them difficult.", "Hadith, Bukhari"],
-  ["Home is wherever you are.", "A saying for us"]
+  ["Home is wherever you are.", "A saying for us"],
+  ["Indeed, with hardship will be ease.", "Quran 94:6"],
+  ["So remember Me; I will remember you.", "Quran 2:152"],
+  ["Indeed, Allah is with the patient.", "Quran 2:153"],
+  ["If you are grateful, I will surely increase you.", "Quran 14:7"],
+  ["Verily, in the remembrance of Allah do hearts find rest.", "Quran 13:28"],
+  ["Indeed, Allah loves the doers of good.", "Quran 2:195"],
+  ["The best of you are those who are best to their wives.", "Hadith, Tirmidhi"],
+  ["A smile for your brother is charity.", "Hadith, Tirmidhi"],
+  ["The best deeds are those done regularly, even if small.", "Hadith, Bukhari and Muslim"],
+  ["Whoever is not merciful to others will not be shown mercy.", "Hadith, Bukhari and Muslim"],
+  ["Kindness is not found in anything without beautifying it.", "Hadith, Muslim"],
+  ["Speak good words to people.", "Quran 2:83"],
+  ["Allah does not burden a soul beyond its capacity.", "Quran 2:286"],
+  ["Whoever believes in Allah and the Last Day, let him speak good or remain silent.", "Hadith, Bukhari and Muslim"]
 ];
 const NAMES = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
 const OC = { akmal: "var(--hb)", mawa: "var(--ac)", both: "var(--bo)" };
@@ -94,7 +108,7 @@ function mount(view) {
   drawHero();
 
   /* quote */
-  const qi = Math.floor(Date.now() / 864e5) % QUOTES.length;
+  const qi = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % QUOTES.length;
   const drawQuote = () => {
     const a = likes.akmal, m = likes.mawa, me = likes[myKey()], qt = QUOTES[qi];
     const st = a && m ? "Akmal and Mawa liked this quote" : m ? "Mawa liked this quote" : a ? "Akmal liked this quote" : "Tap the heart to like this quote";
