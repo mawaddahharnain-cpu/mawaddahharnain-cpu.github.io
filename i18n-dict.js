@@ -561,6 +561,9 @@ Itinerary || Jadual perjalanan || برنامج الرحلة
 Earlier || Sebelum ini || سابقًا
 Undo this payment? || Batalkan bayaran ini? || التراجع عن هذه الدفعة؟
 Add Care || Tambah jagaan || إضافة عناية
+Reserve || Rizab || احتياطي
+Debt || Hutang || دين
+From reserve || Dari rizab || من الاحتياطي
 `;
 export const DICT = { ms: {}, ar: {} };
 for (const line of RAW.split("\n")) {
