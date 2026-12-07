@@ -1,178 +1,285 @@
-import { pickPhoto } from "./photo.js";
-import { LANGS, getLang, setLang } from "./i18n.js";
-import { pushState, enablePush, disablePush } from "./push.js";
-import { collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { auth, db, PEOPLE, myKey, $, esc, meta, icon, today, iso, parse, dayLabel, openSheet, closeSheet, confirmBox, toast, gestures, field, getTheme, setTheme } from "./core.js";
+import { collection, addDoc, updateDoc, setDoc, deleteDoc, doc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { db, PEOPLE, myKey, esc, meta, icon, today, addDays, dayLabel, parse, openSheet, closeSheet, confirmBox, toast, gestures, field, chips, chipValue, $ } from "./core.js";
 
-const ncol = collection(db, "notes"), bcol = collection(db, "bucket"), rcol = collection(db, "recipes"), ecol = collection(db, "events");
-let sub = "", lead = 3, notes = [], bucket = [], recipes = [], events = [], photos = { akmal: "", mawa: "" };
+const wcol = collection(db, "work"), ecol = collection(db, "events"), acol = collection(db, "activities");
+let work = [], events = [], acts = [], unsubs = null, seg = "Work";
+let calM = today().slice(0, 7), shown = [0, 1, 2, 3];
+const listeners = new Set();
+const pics = { akmal: "", mawa: "" };
+const avBg = (p, c) => (pics[p] ? `url(${pics[p]}) center/cover` : c);
+let picsOn = false;
+function watchPics() {
+  if (picsOn) return; picsOn = true;
+  ["akmal", "mawa"].forEach((k) => onSnapshot(doc(db, "photos", k), (sn) => {
+    pics[k] = sn.exists() ? sn.data().data || "" : "";
+    document.querySelectorAll('.av[data-p="' + k + '"]').forEach((e) => { e.style.background = avBg(k, k === "akmal" ? "var(--hb)" : "var(--ac)"); e.textContent = pics[k] ? "" : k === "akmal" ? "A" : "M"; });
+  }, () => {}));
+}
+watchPics();
 const fail = () => toast("Could not save. Check your connection.");
-const svg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
-const P = {
-  note: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
-  cup: '<path d="M5 8h12v6a5 5 0 01-5 5h-2a5 5 0 01-5-5zM17 10h2a2 2 0 010 4h-2"/>', heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>',
-  cake: '<path d="M4 20h16v-6H4zM6 14v-3h12v3M12 11V8M12 5v1"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'
-};
-const cms = (t) => (t && t.toMillis ? t.toMillis() : 1e15);
+const pad = (n) => String(n).padStart(2, "0");
+const OC = { akmal: "var(--hb)", mawa: "var(--ac)", both: "var(--bo)" };
+const NAMES = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
+const BASE = ["Office", "WFH", "Outstation", "Court"];
+const isOut = (s) => !!s && s !== "Office" && s !== "WFH" && s !== "Off day";
+const SI = { Office: "office", WFH: "home", Outstation: "plane", Court: "note", Others: "star", "Off day": "cup" };
+const IDEAS = ["Sunset picnic", "Cook a new recipe together", "Movie night at home", "Try a new cafe", "Morning walk in the park", "Board game night", "Stargazing", "Visit a museum", "Bake something sweet together", "Take a short day trip", "Breakfast date at a new place", "Visit a bookstore", "Plan a mini staycation", "Go cycling together", "Try a new dessert place", "Write each other a short letter"];
 
-if (!document.getElementById("more-css")) {
-  const s = document.createElement("style"); s.id = "more-css";
-  s.textContent = `.mrow{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--hl)}.mrow:last-child{border:0}.mrow .t{flex:1;min-width:0}.mrow b{display:block;font-weight:700}
-.mtap{cursor:pointer}.mhead{display:flex;align-items:center;gap:10px;margin:6px 0 14px}.mhead h1{margin:0}
-select.in{padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px}
-.thumb{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--cb)}.in.tall{height:170px;padding:12px 14px;line-height:1.4;resize:none}
-.pill.ok{background:var(--ok);border-color:var(--ok);color:#fff}`;
+const IC = {
+  heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>',
+  work: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M3 13h18"/>',
+  cake: '<path d="M4 20h16v-6H4zM6 14v-3h12v3M12 11V8M12 5v1"/>',
+  plane: '<path d="M3 12l18-8-6 16-3-7z"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+  cup: '<path d="M5 8h12v6a5 5 0 01-5 5h-2a5 5 0 01-5-5zM17 10h2a2 2 0 010 4h-2"/>',
+  car: '<path d="M4 15l1.5-5A2 2 0 017.4 8.5h9.2a2 2 0 011.9 1.5L20 15v4h-3v-2H7v2H4z"/><circle cx="8" cy="13" r="1"/><circle cx="16" cy="13" r="1"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  office: '<path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3M3 21h18"/>',
+  note: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/>',
+  plans: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>'
+};
+const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n] || IC.star}</svg>`;
+const EICONS = [["plans", "Appointment"], ["office", "Meeting"], ["plane", "Trip"], ["home", "Family"], ["cake", "Birthday"], ["heart", "Date"], ["cup", "Food"], ["star", "Other"]];
+
+if (!document.getElementById("plans-css")) {
+  const s = document.createElement("style"); s.id = "plans-css";
+  s.textContent = `:root{--bo:#8a63d2}:root[data-theme=dark]{--bo:#b69cff}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:var(--card);border:1px solid var(--cb);margin-bottom:14px;box-shadow:var(--sh)}
+.seg button{border:0;border-radius:999px;padding:10px 0;background:none;color:var(--mu);font:500 14px 'DM Sans',sans-serif}.seg button.on{background:var(--nv);color:#fff;font-weight:700}
+.gh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.gh b{font-size:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.igrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ig{border:1px solid var(--hl);background:var(--card);color:var(--mu);border-radius:16px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px;font:500 11px 'DM Sans',sans-serif}.ig.on{border-color:var(--ac);background:var(--tint);color:var(--ac);font-weight:700}
+.ch{display:flex;justify-content:space-between;align-items:center}.mnav{padding:10px 12px}.mnav .pill{padding:7px 18px}
+.av{width:26px;height:26px;border-radius:50%;border:1px solid #fff;display:inline-grid;place-items:center;font-weight:700;font-size:12px;color:#fff;flex:none}
+.wn{display:flex;align-items:center;gap:8px;margin-bottom:6px}.wn b{font-size:14px}.wp{margin-top:12px}.wp .meta{margin-top:6px}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--c);background:var(--card);padding:6px 12px;border-radius:999px;font-size:14px}.st svg{width:16px;height:16px}
+.wide .pw{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.duo>div{display:contents}.duo .card{margin:0;padding:14px;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal .dn{font-size:12px;color:var(--mu);padding:4px 0}
+.cd{border:0;background:none;border-radius:12px;min-height:52px;display:flex;flex-direction:column;align-items:center;padding:5px 0;gap:1px;color:var(--tx);font:500 14px 'DM Sans',sans-serif}
+.cd.td{box-shadow:inset 0 0 0 2px var(--nv);font-weight:700}.cd.sel{background:var(--tint)}
+.cd em{display:flex}.cd em svg{width:12px;height:12px}
+.lines{display:flex;flex-direction:column;gap:2px;width:78%;margin-top:2px}.lines i{display:block;height:3px;border-radius:2px}.lines i.a{background:var(--hb)}.lines i.m{background:var(--ac)}
+.lk{display:inline-block;width:18px;height:3px;border-radius:2px;margin-inline-end:6px;vertical-align:middle}
+.sbar{display:flex;gap:10px;flex-wrap:wrap}.ph{cursor:pointer}`;
   document.head.appendChild(s);
 }
 
-async function backup() {
-  try {
-    const out = {};
-    for (const c of ["tasks", "bills", "payments", "spending", "savings", "work", "events", "activities", "notes", "bucket", "recipes"]) { const s = await getDocs(collection(db, c)); out[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); }
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
-    a.download = "kita-planner-backup-" + today() + ".json"; document.body.appendChild(a); a.click(); a.remove(); toast("Backup saved");
-  } catch (e) { toast("Could not make the backup"); }
+/* ---- data ---- */
+function watch(fn) {
+  if (!unsubs) {
+    const ping = () => listeners.forEach((f) => f());
+    unsubs = [
+      onSnapshot(wcol, (s) => { work = s.docs.map((d) => ({ id: d.id, ...d.data() })); ping(); }, () => toast("Could not load plans. Check your connection.")),
+      onSnapshot(ecol, (s) => { events = s.docs.map((d) => ({ id: d.id, ...d.data() })); ping(); }, () => {}),
+      onSnapshot(acol, (s) => { acts = s.docs.map((d) => ({ id: d.id, ...d.data() })); ping(); }, () => {})
+    ];
+  }
+  listeners.add(fn); fn();
+  return () => listeners.delete(fn);
+}
+const cms = (t) => (t && t.toMillis ? t.toMillis() : 1e15);
+function statusOn(who, D) {
+  const c = work.filter((w) => w.who === who && w.from <= D && D <= (w.until || w.from)).sort((a, b) => cms(b.createdAt) - cms(a.createdAt));
+  if (c[0]) return c[0];
+  const d = parse(D).getDay();
+  return d === 0 || d === 6 ? { status: "Off day", auto: true } : null;
+}
+const occurs = (e, D) => !!e.date && (e.date === D || (!!e.yr && D > e.date && e.date.slice(5) === D.slice(5)));
+const range = (w) => (!w.until || w.until === w.from ? dayLabel(w.from) : dayLabel(w.from) + " to " + dayLabel(w.until));
+const wMeta = (w) => meta(w.place, w.time, w.detail);
+
+/* ---- work status ---- */
+function workForm(plan, entry) {
+  const td = today(), me = myKey(), edit = !!entry, e = entry || {};
+  const other = !!e.status && !BASE.includes(e.status), showDates = plan || edit;
+  openSheet(`<h3>${edit ? "Edit plan" : plan ? "Plan ahead" : "Update today’s status"}</h3>
+  ${field("Who", chips("w_who", edit ? [["akmal", "Akmal"], ["mawa", "Mawa"]] : [["akmal", "Akmal"], ["mawa", "Mawa"], ["both", "Both"]], e.who || me))}
+  ${field("Status", chips("w_s", [...BASE, "Others"].map((x) => [x, x]), e.status ? (other ? "Others" : e.status) : "Office") + `<input class="in" id="w_o" maxlength="40" placeholder="Write your own status" value="${esc(other ? e.status : "")}" style="display:${other ? "block" : "none"};margin-top:10px">`)}
+  ${edit ? "" : field("When", chips("w_when", [["today", "Today"], ["plan", "Plan ahead"]], plan ? "plan" : "today"))}
+  <div id="w_dates" style="display:${showDates ? "block" : "none"}"><div class="two">${field("From date", `<input class="in" id="w_f" type="date" value="${esc(e.from || addDays(td, 1))}">`)}${field("Until date (optional)", `<input class="in" id="w_u" type="date" value="${esc(e.until && e.until !== e.from ? e.until : "")}">`)}</div><div class="meta" style="margin:-6px 0 14px">Pick the dates once. Your status changes by itself on those days, and trips show in the calendar.</div></div>
+  <div class="two">${field("Place (optional)", `<input class="in" id="w_p" maxlength="80" value="${esc(e.place || "")}">`)}${field("Time (optional)", `<input class="in" id="w_t" type="time" value="${esc(e.time || "")}">`)}</div>
+  ${field("Detail (optional)", `<textarea class="in ta" id="w_d" maxlength="160" placeholder="Like seminar or training">${esc(e.detail || "")}</textarea>`)}
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="w_save">Save</button></div>`);
+  $("sheet").onclick = (ev) => {
+    const b = ev.target.closest(".chips .pill"); if (!b) return;
+    const g = b.parentNode.id;
+    if (g === "w_s") $("w_o").style.display = b.dataset.v === "Others" ? "block" : "none";
+    if (g === "w_when") $("w_dates").style.display = b.dataset.v === "plan" ? "block" : "none";
+  };
+  $("w_save").onclick = () => {
+    const isPlan = edit || chipValue("w_when") === "plan";
+    const from = isPlan ? $("w_f").value : td, until = (isPlan && $("w_u").value) || from;
+    if (!from) { toast("Pick the from date"); return; }
+    if (until < from) { toast("Until date is before the start"); return; }
+    let st = chipValue("w_s"); if (st === "Others") st = $("w_o").value.trim() || "Others";
+    const who = chipValue("w_who"), people = who === "both" ? ["akmal", "mawa"] : [who];
+    const base = { status: st, from, until, place: $("w_p").value.trim(), time: $("w_t").value, detail: $("w_d").value.trim() };
+    closeSheet();
+    if (edit) updateDoc(doc(db, "work", entry.id), { ...base, who }).then(() => toast("Plan updated")).catch(fail);
+    else if (isPlan) people.forEach((p) => addDoc(wcol, { ...base, who: p, createdBy: me, createdAt: serverTimestamp() }).then(() => toast("Work plan saved")).catch(fail));
+    else people.forEach((p) => setDoc(doc(db, "work", p + "_" + td), { ...base, who: p, createdBy: me, createdAt: serverTimestamp() }).then(() => toast("Status updated")).catch(fail));
+  };
+}
+const updateToday = () => workForm(false);
+async function delWork(id) {
+  const w = work.find((x) => x.id === id); if (!w) return;
+  if (await confirmBox({ title: "Remove this plan?", msg: `“${w.status}” on ${range(w)} will be removed for both of you.` })) deleteDoc(doc(db, "work", id)).then(() => toast("Removed")).catch(fail);
+}
+function todayCard(wide) {
+  const td = today();
+  const blk = (p) => {
+    const s = statusOn(p, td), c = OC[p];
+    return `<div class="wp"><div class="wn"><span class="av" data-p="${p}" style="background:${avBg(p, c)}">${pics[p] ? "" : p === "akmal" ? "A" : "M"}</span><b>${NAMES[p]}</b></div><span class="st" style="--c:${c}">${svg(SI[s ? s.status : ""] || "star")}${esc(s ? s.status : "Not set")}</span>${s ? (s.auto ? meta("Weekend") : wMeta(s)) : ""}</div>`;
+  };
+  return `<div class="card ${wide ? "wide" : ""}"><div class="ch"><b>Work today</b><button class="ico" style="width:32px;height:32px" data-upd aria-label="Update work status">${svg("edit")}</button></div>${wide ? `<div class="meta">${esc(dayLabel(td))}</div>` : ""}<div class="pw">${blk("akmal")}${blk("mawa")}</div></div>`;
+}
+function mountWork(el) {
+  el.onclick = (e) => { if (e.target.closest("[data-upd]")) updateToday(); };
+  return watch(() => { el.innerHTML = todayCard(false); });
+}
+function workHtml() {
+  const td = today(), up = work.filter((w) => w.from > td).sort((a, b) => (a.from < b.from ? -1 : 1));
+  let h = todayCard(true) + "<h2>Upcoming work</h2>";
+  if (!up.length) return h + '<div class="card"><p class="muted">No plans yet. Tap + to plan a seminar or trip ahead. It will update your status by itself on those days.</p></div>';
+  return h + `<div class="card">${up.map((w) => `<div class="swc" data-id="${esc(w.id)}"><div class="row"><div class="ico" style="color:${OC[w.who] || OC.both}">${svg(SI[w.status] || "star")}</div><div class="t"><b>${esc(w.status)}${w.place ? " · " + esc(w.place) : ""}</b>${meta(range(w), NAMES[w.who], w.time, w.detail)}</div></div></div>`).join("")}<div class="hint">Swipe left to remove · Double tap to edit</div></div>`;
 }
 
-/* ---- main page ---- */
-function mainHtml() {
-  const me = myKey(), email = (auth.currentUser && auth.currentUser.email) || "", th = getTheme();
-  const li = (k, ic, t, m) => `<div class="mrow mtap" data-sub="${k}"><div class="ico">${svg(P[ic])}</div><div class="t"><b>${t}</b><div class="meta">${esc(m)}</div></div></div>`;
-  const done = bucket.filter((b) => b.done).length;
-  return `<h1>More</h1><div class="card">${li("Notes", "note", "Notes", notes.length ? notes.length + " saved" : "Shared with Mawa")}${li("Bucketlist", "star", "Bucketlist", bucket.length + " wishes · " + done + " done")}${li("Recipes", "cup", "Recipes", recipes.length + " saved")}${li("Special days", "heart", "Special days", "Birthdays and anniversary")}</div>
-  <h2>Settings</h2><div class="card">
-  <div class="mrow"><div class="t"><b>Signed in with Google</b><div class="meta">${esc(email)}</div></div></div>
-  <div class="mrow"><div class="t"><b>Theme</b></div>${[["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => `<button class="pill ${th === v ? "on" : ""}" data-theme="${v}">${l}</button>`).join("")}</div>
-  <div class="mrow"><div class="t"><b>Language</b></div>${LANGS.map(([v, l]) => `<button class="pill ${getLang() === v ? "on" : ""}" data-lang="${v}" data-nt>${l}</button>`).join("")}</div>
-  <div class="mrow"><div class="t"><b>Push notifications</b><div class="meta" data-pmeta>Reminders and nudges on this phone</div></div><button class="pill" data-push>Turn on</button></div>
-  <div class="mrow"><div class="t"><b>Remind me before bills</b></div><select class="in" style="width:120px" data-lead>${[1, 3, 7].map((n) => `<option value="${n}" ${lead === n ? "selected" : ""}>${n} day${n > 1 ? "s" : ""}</option>`).join("")}</select></div>
-  <div class="mrow"><div class="ico">${svg(P.cam)}</div><div class="t"><b>Profile pictures</b><div class="meta">Everyone can upload</div></div><button class="pill" data-pp>Change</button></div>
-  <div class="mrow"><div class="ico">${svg(P.cam)}</div><div class="t"><b>Wedding photo</b><div class="meta">Everyone can upload</div></div><button class="pill" data-wp>Change</button></div>
-  <div class="mrow"><div class="t"><b>Back up our data</b></div><button class="pill" data-backup>Export</button></div></div>
-  <div class="card"><button class="btn ghost" data-out>Sign out ${esc(PEOPLE[me] ? PEOPLE[me].name : "")}</button></div>`;
+/* ---- calendar ---- */
+const monthName = (M) => { const [y, m] = M.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleString("en", { month: "long" }) + " " + y; };
+const addM = (ym, n) => { const [y, m] = ym.split("-").map(Number), d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+function marks(D) {
+  let a = false, m = false, bd = null;
+  events.forEach((e) => { if (occurs(e, D)) { if (e.who !== "mawa") a = true; if (e.who !== "akmal") m = true; if (e.icon === "cake") bd = e; } });
+  ["akmal", "mawa"].forEach((p) => { const s = statusOn(p, D); if (s && isOut(s.status)) { if (p === "akmal") a = true; else m = true; } });
+  return { a, m, bd };
 }
-function ppSheet() {
-  const row = (k) => `<div class="mrow"><div style="width:44px;height:44px;display:grid;place-items:center">${photos[k] ? `<img class="thumb" alt="" src="${photos[k]}">` : `<div class="ico">${svg(P.cam)}</div>`}</div><div class="t"><b>${PEOPLE[k].name}</b></div><button class="pill" data-pk="${k}">Change</button></div>`;
-  openSheet(`<h3>Profile pictures</h3>${row("akmal")}${row("mawa")}<div class="acts"><button class="btn ghost" data-close>Close</button></div>`);
-  $("sheet").querySelectorAll("[data-pk]").forEach((b) => (b.onclick = () => pickPhoto(b.dataset.pk)));
+const MS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const short = (D) => Number(D.slice(8)) + " " + MS[Number(D.slice(5, 7)) - 1];
+function calHtml() {
+  const [y, m] = calM.split("-").map(Number), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, n = new Date(y, m, 0).getDate(), td = today();
+  let cells = ["M", "T", "W", "T", "F", "S", "S"].map((d) => `<div class="dn">${d}</div>`).join("") + "<span></span>".repeat(lead);
+  for (let d = 1; d <= n; d++) {
+    const D = `${calM}-${pad(d)}`, k = marks(D);
+    cells += `<div class="cd ${D === td ? "td" : ""}" ${k.bd ? `data-bday="${esc(k.bd.id)}" style="cursor:pointer"` : ""}><span>${d}</span>${k.bd ? `<em style="color:${OC[k.bd.who] || OC.both}">${svg("cake")}</em>` : ""}<span class="lines">${k.a ? '<i class="a"></i>' : ""}${k.m ? '<i class="m"></i>' : ""}</span></div>`;
+  }
+  return `<div class="card" data-nav><div class="ch" style="margin-bottom:8px"><button class="pill" data-m="-1" aria-label="Earlier month">‹</button><b>${esc(monthName(calM))}</b><button class="pill" data-m="1" aria-label="Later month">›</button></div><div class="cal">${cells}</div><div class="meta" style="margin-top:8px"><span><i class="lk" style="background:var(--hb)"></i>Akmal</span> <span><i class="lk" style="background:var(--ac)"></i>Mawa</span> <span>· Swipe to change month</span></div></div>${monthList()}`;
+}
+function monthList() {
+  const first = calM + "-01", last = calM + "-" + pad(new Date(Number(calM.slice(0, 4)), Number(calM.slice(5)), 0).getDate()), items = [];
+  events.forEach((e) => {
+    if (!e.date) return;
+    const d2 = e.date.slice(0, 7) === calM ? e.date : e.yr && calM + "-" + e.date.slice(8) > e.date ? calM + "-" + e.date.slice(8) : null;
+    if (d2) items.push({ d: d2, t: e.time || "", id: e.id, ic: e.icon, who: e.who, title: e.title, m: [short(d2), NAMES[e.who], e.time, e.place, e.detail] });
+  });
+  work.filter((w) => isOut(w.status) && w.from <= last && (w.until || w.from) >= first).forEach((w) => {
+    const d2 = w.from < first ? first : w.from;
+    items.push({ d: d2, t: w.time || "", id: w.id, ic: SI[w.status] || "star", who: w.who, title: w.status + (w.place ? " · " + w.place : ""), m: [short(d2), NAMES[w.who], "Work plan", w.time, w.detail] });
+  });
+  items.sort((a, b) => (a.d + a.t < b.d + b.t ? -1 : 1));
+  return `<div class="card">${items.length ? items.map((i) => `<div class="swc" data-id="${esc(i.id)}"><div class="row"><div class="ico" style="color:${OC[i.who] || OC.both}">${svg(i.ic)}</div><div class="t"><b>${esc(i.title)}</b>${meta(...i.m)}</div></div></div>`).join("") + '<div class="hint">Swipe left to remove · Double tap to edit</div>' : '<p class="muted">Nothing planned this month.</p>'}</div>`;
+}
+function eventForm(ev) {
+  const e = ev || {}, edit = !!ev;
+  openSheet(`<h3>${edit ? "Edit event" : "New event"}</h3>
+  ${field("Who", chips("e_w", [["akmal", "Akmal"], ["mawa", "Mawa"], ["both", "Both"]], e.who || "both"))}
+  ${field("Event or appointment name", `<input class="in" id="e_n" maxlength="80" placeholder="Like Dental check-up" value="${esc(e.title || "")}">`)}
+  ${field("Date", `<input class="in" id="e_d" type="date" value="${esc(e.date || (calM === today().slice(0, 7) ? today() : calM + "-01"))}">`)}
+  <div class="two">${field("Place (optional)", `<input class="in" id="e_p" maxlength="80" value="${esc(e.place || "")}">`)}${field("Time (optional)", `<input class="in" id="e_t" type="time" value="${esc(e.time || "")}">`)}</div>
+  ${field("Detail (optional)", `<input class="in" id="e_x" maxlength="160" value="${esc(e.detail || "")}">`)}
+  ${field("Repeat", chips("e_r", [["no", "Once"], ["yes", "Every year"]], e.yr ? "yes" : "no"))}
+  ${field("Icon", `<div class="igrid" id="e_i">${EICONS.map(([k, l]) => `<button type="button" class="ig ${k === (e.icon || "plans") ? "on" : ""}" data-k="${k}">${svg(k)}${l}</button>`).join("")}</div>`)}
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="e_save">Save</button></div>`);
+  $("e_i").onclick = (x) => { const k = x.target.closest(".ig"); if (!k) return; [...$("e_i").children].forEach((c) => c.classList.remove("on")); k.classList.add("on"); };
+  $("e_save").onclick = () => {
+    const title = $("e_n").value.trim(), date = $("e_d").value;
+    if (!title) { toast("Add a name first"); return; }
+    if (!date) { toast("Pick the date"); return; }
+    const on = $("e_i").querySelector(".on"), data = { title, who: chipValue("e_w"), date, time: $("e_t").value, place: $("e_p").value.trim(), detail: $("e_x").value.trim(), yr: chipValue("e_r") === "yes", icon: on ? on.dataset.k : "star" };
+    closeSheet(); calM = date.slice(0, 7);
+    if (edit) updateDoc(doc(db, "events", ev.id), data).then(() => toast("Event updated")).catch(fail);
+    else addDoc(ecol, { ...data, createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Event added")).catch(fail);
+  };
+}
+async function delEvent(id) {
+  const e = events.find((x) => x.id === id); if (!e) return;
+  if (await confirmBox({ title: "Remove this event?", msg: `“${e.title}” will be removed for both of you.` })) deleteDoc(doc(db, "events", id)).then(() => toast("Removed")).catch(fail);
+}
+function birthday(e) {
+  openSheet(`<div style="text-align:center;padding:10px 0"><div class="ph" style="margin:0 auto 12px;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:var(--phb);color:var(--phc);border:3px solid var(--cb)">${svg("cake")}</div><h3>Happy Birthday!</h3><p class="meta">${esc(e.title)}</p><button class="btn" data-close>Close</button></div>`);
 }
 
-/* ---- sub pages ---- */
-function head(t) { return `<div class="mhead"><button class="pill" data-back aria-label="Back">‹</button><h1>${esc(t)}</h1></div>`; }
-function notesHtml() {
-  const L = notes.slice().sort((a, b) => cms(b.updatedAt || b.createdAt) - cms(a.updatedAt || a.createdAt));
-  return head("Notes") + (L.length ? `<div class="card">${L.map((n) => `<div class="swc" data-id="${esc(n.id)}"><div class="row mtap" data-open><div class="ico">${svg(P.note)}</div><div class="t"><b>${esc(n.title || "Untitled")}</b>${meta(PEOPLE[n.by] ? PEOPLE[n.by].name : "", (n.body || "").split("\n")[0].slice(0, 50))}</div></div></div>`).join("")}<div class="hint">Tap to open · Swipe left to remove</div></div>` : '<div class="card"><p class="muted">No notes yet. Tap the + button to write one for both of you.</p></div>');
+/* ---- activities ---- */
+function actsHtml() {
+  let h = `<div class="card"><div class="ch"><b>Ideas for us</b><button class="pill on" data-shuffle>Shuffle</button></div>${shown.map((i) => `<div class="row"><div class="ico">${svg("star")}</div><div class="t"><b>${esc(IDEAS[i])}</b></div><button class="pill" data-addidea="${i}">Add to our list</button></div>`).join("")}</div>`;
+  if (!acts.length) return h;
+  const sorted = acts.slice().sort((a, b) => ((a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : cms(a.createdAt) - cms(b.createdAt)));
+  return h + `<h2>Our list</h2><div class="card">${sorted.map((a) => { const m = [a.date ? dayLabel(a.date) : "", a.time, a.place].filter(Boolean); return `<div class="swc" data-id="${esc(a.id)}"><div class="row"><div class="ico">${svg("heart")}</div><div class="t"><b>${esc(a.title)}</b>${meta(...(m.length ? m : ["Double tap to add date, time or place"]))}</div></div></div>`; }).join("")}<div class="hint">Swipe left to remove · Double tap to edit</div></div>`;
 }
-function noteForm(n) {
-  const e = n || {};
-  openSheet(`<h3>${n ? "Note" : "New note"}</h3>${field("Title", `<input class="in" id="n_t" maxlength="80" value="${esc(e.title || "")}">`)}${field("Note", `<textarea class="in tall" id="n_b" maxlength="3000">${esc(e.body || "")}</textarea>`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="n_s">Save</button></div>`);
-  $("n_s").onclick = () => {
-    const title = $("n_t").value.trim(), body = $("n_b").value.trim(); if (!title && !body) { toast("Write something first"); return; }
+function actForm(a) {
+  const e = a || {}, edit = !!a;
+  openSheet(`<h3>${edit ? "Edit activity" : "New activity"}</h3>
+  ${field("Activity", `<input class="in" id="a_n" maxlength="100" placeholder="What shall we do?" value="${esc(e.title || "")}">`)}
+  ${field("Place (optional)", `<input class="in" id="a_p" maxlength="80" value="${esc(e.place || "")}">`)}
+  <div class="two">${field("Date (optional)", `<input class="in" id="a_d" type="date" value="${esc(e.date || "")}">`)}${field("Time (optional)", `<input class="in" id="a_t" type="time" value="${esc(e.time || "")}">`)}</div>
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="a_save">Save</button></div>`);
+  $("a_save").onclick = () => {
+    const title = $("a_n").value.trim(); if (!title) { toast("Add a name first"); return; }
+    const data = { title, place: $("a_p").value.trim(), date: $("a_d").value, time: $("a_t").value };
     closeSheet();
-    if (n) updateDoc(doc(db, "notes", n.id), { title, body, updatedAt: serverTimestamp() }).then(() => toast("Note saved")).catch(fail);
-    else addDoc(ncol, { title, body, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Note saved")).catch(fail);
+    if (edit) updateDoc(doc(db, "activities", a.id), data).then(() => toast("Activity updated")).catch(fail);
+    else addDoc(acol, { ...data, createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Added to our list")).catch(fail);
   };
 }
-function bucketHtml() {
-  const row = (b) => `<div class="swc" data-id="${esc(b.id)}"><div class="row ${b.done ? "done-t" : ""}"><button class="chk ${b.done ? "done" : ""}" data-tick aria-label="Done">${icon("tick")}</button><div class="t"><b>${esc(b.title)}</b>${b.done && PEOPLE[b.doneBy] ? meta("Done by " + PEOPLE[b.doneBy].name) : ""}</div></div></div>`;
-  const open = bucket.filter((b) => !b.done).sort((a, b) => cms(a.createdAt) - cms(b.createdAt)), done = bucket.filter((b) => b.done).sort((a, b) => cms(b.doneAt) - cms(a.doneAt));
-  if (!bucket.length) return head("Bucketlist") + '<div class="card"><p class="muted">No wishes yet. Tap the + button to add your first one.</p></div>';
-  return head("Bucketlist") + (open.length ? `<div class="card">${open.map(row).join("")}</div>` : "") + (done.length ? `<h2>Done</h2><div class="card">${done.map(row).join("")}</div>` : "") + '<div class="hint">Swipe left to remove · Double tap to edit</div>';
-}
-function bucketForm(b) {
-  openSheet(`<h3>${b ? "Edit wish" : "New wish"}</h3>${field("Wish", `<input class="in" id="b_t" maxlength="120" placeholder="Something we want to do together" value="${esc(b ? b.title : "")}">`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="b_s">Save</button></div>`);
-  $("b_s").onclick = () => {
-    const title = $("b_t").value.trim(); if (!title) { toast("Add a wish first"); return; }
-    closeSheet();
-    if (b) updateDoc(doc(db, "bucket", b.id), { title }).then(() => toast("Wish updated")).catch(fail);
-    else addDoc(bcol, { title, done: false, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Wish added")).catch(fail);
-  };
-}
-function recipesHtml() {
-  const L = recipes.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-  return head("Recipes") + (L.length ? `<div class="card">${L.map((r) => `<div class="swc" data-id="${esc(r.id)}"><div class="row mtap" data-open><div class="ico">${svg(P.cup)}</div><div class="t"><b>${esc(r.name)}</b>${meta((r.ingredients || "").split("\n")[0].slice(0, 50))}</div></div></div>`).join("")}<div class="hint">Tap to open · Swipe left to remove</div></div>` : '<div class="card"><p class="muted">No recipes yet. Tap the + button to save one.</p></div>');
-}
-function recipeForm(r) {
-  const e = r || {};
-  openSheet(`<h3>${r ? "Recipe" : "New recipe"}</h3>${field("Name", `<input class="in" id="r_n" maxlength="80" value="${esc(e.name || "")}">`)}${field("Ingredients", `<textarea class="in tall" id="r_i" maxlength="2000" style="height:120px">${esc(e.ingredients || "")}</textarea>`)}${field("Steps", `<textarea class="in tall" id="r_s" maxlength="3000">${esc(e.steps || "")}</textarea>`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="r_save">Save</button></div>`);
-  $("r_save").onclick = () => {
-    const name = $("r_n").value.trim(); if (!name) { toast("Add a name first"); return; }
-    const data = { name, ingredients: $("r_i").value.trim(), steps: $("r_s").value.trim() };
-    closeSheet();
-    if (r) updateDoc(doc(db, "recipes", r.id), data).then(() => toast("Recipe saved")).catch(fail);
-    else addDoc(rcol, { ...data, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Recipe saved")).catch(fail);
-  };
-}
-function specialHtml() {
-  const td = parse(today()), NM = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
-  const L = events.filter((e) => e.yr && e.date).map((e) => { let d = parse(e.date); d = new Date(td.getFullYear(), d.getMonth(), d.getDate()); if (d < td) d = new Date(td.getFullYear() + 1, d.getMonth(), d.getDate()); return { e, d, n: Math.round((d - td) / 864e5) }; }).sort((a, b) => a.d - b.d);
-  return head("Special days") + (L.length ? `<div class="card">${L.map(({ e, d, n }) => `<div class="mrow mtap" data-day="${esc(iso(d))}"><div class="ico">${svg(e.icon === "cake" ? P.cake : P.heart)}</div><div class="t"><b>${esc(e.title)}</b>${meta(dayLabel(iso(d)), NM[e.who], n === 0 ? "Today" : "in " + n + " day" + (n > 1 ? "s" : ""))}</div></div>`).join("")}</div>` : '<div class="card"><p class="muted">Nothing here yet. In Calendar, add an event and choose “Every year”. Birthdays and your anniversary will show here.</p></div>');
+async function delAct(id) {
+  const a = acts.find((x) => x.id === id); if (!a) return;
+  if (await confirmBox({ title: "Remove this activity?", msg: `“${a.title}” will be removed from your list for both of you.` })) deleteDoc(doc(db, "activities", id)).then(() => toast("Removed")).catch(fail);
 }
 
 /* ---- the tab ---- */
-const SUBS = { Notes: notesHtml, Bucketlist: bucketHtml, Recipes: recipesHtml, "Special days": specialHtml };
-const fabRun = () => (sub === "Notes" ? noteForm() : sub === "Bucketlist" ? bucketForm() : sub === "Recipes" ? recipeForm() : null);
-const hasFab = () => sub === "Notes" || sub === "Bucketlist" || sub === "Recipes";
+const fabRun = () => (seg === "Work" ? workForm(true) : seg === "Calendar" ? eventForm() : actForm());
 function draw(root) {
-  root.innerHTML = sub ? SUBS[sub]() : mainHtml();
-  const w = $("fabwrap");
-  w.innerHTML = hasFab() ? `<button class="btn fab" aria-label="Add">${icon("plus")}</button>` : "";
-  if (hasFab()) w.firstChild.onclick = fabRun;
-  $("app").classList.toggle("has-fab", hasFab());
-  const pb = root.querySelector("[data-push]");
-  if (pb) pushState().then((st) => {
-    const on = st === "on"; pb.dataset.on = on ? "1" : ""; pb.textContent = on ? "Turn off" : "Turn on"; pb.classList.toggle("on", on);
-    const pm = root.querySelector("[data-pmeta]");
-    if (pm) pm.textContent = on ? "Notifications are on" : st === "needinstall" ? "Add the app to your Home Screen first" : st === "unconfigured" ? "Push is not set up yet" : st === "unsupported" ? "This phone cannot receive notifications" : st === "denied" ? "Allow notifications to turn this on" : "Reminders and nudges on this phone";
-  });
+  root.innerHTML = `<h1>${seg === "Work" ? "Work status" : seg}</h1><div class="seg">${["Work", "Activities", "Calendar"].map((s) => `<button data-seg="${s}" class="${s === seg ? "on" : ""}">${s}</button>`).join("")}</div>` + (seg === "Work" ? workHtml() : seg === "Calendar" ? calHtml() : actsHtml());
+  const w = $("fabwrap"), lab = seg === "Work" ? "Plan ahead" : seg === "Calendar" ? "New event" : "New activity";
+  w.innerHTML = `<button class="btn fab" aria-label="${lab}">${icon("plus")}</button>`;
+  w.firstChild.onclick = fabRun; $("app").classList.add("has-fab");
 }
+function jump(s, d) { if (s) seg = s; if (d && d.day) calM = d.day.slice(0, 7); }
 function render(view) {
-  sub = "";
-  view.innerHTML = '<div id="mw"></div>';
-  const root = $("mw"), redraw = () => draw(root);
-  const offs = [
-    onSnapshot(ncol, (s) => { notes = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
-    onSnapshot(bcol, (s) => { bucket = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
-    onSnapshot(rcol, (s) => { recipes = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
-    onSnapshot(ecol, (s) => { events = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (sub === "Special days") redraw(); }, () => {}),
-    onSnapshot(doc(db, "settings", "app"), (s) => { lead = (s.exists() && s.data().lead) || 3; if (!sub && !document.activeElement.matches("select")) redraw(); }, () => {}),
-    onSnapshot(doc(db, "photos", "akmal"), (s) => { photos.akmal = s.exists() ? s.data().data || "" : ""; }, () => {}),
-    onSnapshot(doc(db, "photos", "mawa"), (s) => { photos.mawa = s.exists() ? s.data().data || "" : ""; }, () => {})
-  ];
-  redraw();
-  root.addEventListener("click", async (e) => {
+  view.innerHTML = '<div id="pw"></div>';
+  const root = $("pw"); let sx = 0;
+  const off = watch(() => draw(root));
+  const gotoMonth = (n) => { calM = addM(calM, n); draw(root); };
+  root.addEventListener("click", (e) => {
     const t = e.target;
-    const sb = t.closest("[data-sub]"); if (sb) { sub = sb.dataset.sub; draw(root); window.scrollTo(0, 0); return; }
-    if (t.closest("[data-back]")) { sub = ""; draw(root); return; }
-    const lg = t.closest("[data-lang]"); if (lg) { setLang(lg.dataset.lang); return; }
-    const pu = t.closest("[data-push]"); if (pu) { pu.disabled = true; (pu.dataset.on ? disablePush() : enablePush()).then((msg) => { toast(msg); draw(root); }); return; }
-    const th = t.closest("[data-theme]"); if (th) { setTheme(th.dataset.theme); draw(root); toast("Theme changed"); return; }
-    if (t.closest("[data-pp]")) { ppSheet(); return; }
-    if (t.closest("[data-wp]")) { pickPhoto("wedding"); return; }
-    if (t.closest("[data-backup]")) { backup(); return; }
-    if (t.closest("[data-out]")) { signOut(auth); return; }
-    const dy = t.closest("[data-day]"); if (dy) { window.dispatchEvent(new CustomEvent("nav", { detail: { tab: "plans", seg: "Calendar", day: dy.dataset.day } })); return; }
-    const row = t.closest("[data-id]"); if (!row) return;
-    const id = row.dataset.id;
-    if (sub === "Bucketlist" && t.closest("[data-tick]")) {
-      const b = bucket.find((x) => x.id === id); if (!b) return;
-      updateDoc(doc(db, "bucket", id), b.done ? { done: false, doneBy: null, doneAt: null } : { done: true, doneBy: myKey(), doneAt: serverTimestamp() }).catch(fail); return;
-    }
-    if (t.closest("button")) return;
-    if (sub === "Notes" && t.closest("[data-open]")) { const n = notes.find((x) => x.id === id); if (n) noteForm(n); }
-    if (sub === "Recipes" && t.closest("[data-open]")) { const r = recipes.find((x) => x.id === id); if (r) recipeForm(r); }
+    const sg = t.closest("[data-seg]"); if (sg) { seg = sg.dataset.seg; draw(root); return; }
+    if (t.closest("[data-upd]")) { updateToday(); return; }
+    const mb = t.closest("[data-m]"); if (mb) { gotoMonth(parseInt(mb.dataset.m, 10)); return; }
+    const bd = t.closest("[data-bday]");
+    if (bd) { const b = events.find((x) => x.id === bd.dataset.bday); if (b) birthday(b); return; }
+    if (t.closest("[data-shuffle]")) { shown = IDEAS.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 4); draw(root); return; }
+    const ai = t.closest("[data-addidea]");
+    if (ai) { const title = IDEAS[Number(ai.dataset.addidea)]; if (acts.some((x) => x.title === title)) { toast("Already on your list"); return; } addDoc(acol, { title, place: "", date: "", time: "", createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Added to our list")).catch(fail); }
   });
-  root.addEventListener("change", (e) => { const s = e.target.closest("[data-lead]"); if (s) setDoc(doc(db, "settings", "app"), { lead: Number(s.value) }, { merge: true }).then(() => toast("Reminder saved")).catch(fail); });
+  root.addEventListener("touchstart", (e) => { if (e.target.closest("[data-nav]")) sx = e.touches[0].clientX; }, { passive: true });
+  root.addEventListener("touchend", (e) => {
+    if (seg !== "Calendar" || !e.target.closest("[data-nav]")) return;
+    const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) < 60) return;
+    gotoMonth(d < 0 ? 1 : -1);
+  });
   gestures(root, {
-    del: async (id) => {
-      const map = { Notes: ["notes", notes, "title", "Remove this note?"], Bucketlist: ["bucket", bucket, "title", "Remove this wish?"], Recipes: ["recipes", recipes, "name", "Remove this recipe?"] }[sub]; if (!map) return;
-      const it = map[1].find((x) => x.id === id); if (!it) return;
-      if (await confirmBox({ title: map[3], msg: `“${it[map[2]] || "Untitled"}” will be removed for both of you.` })) deleteDoc(doc(db, map[0], id)).then(() => toast("Removed")).catch(fail);
-    },
-    edit: (id) => { if (sub === "Bucketlist") { const b = bucket.find((x) => x.id === id); if (b) bucketForm(b); } }
+    del: (id) => (events.some((x) => x.id === id) ? delEvent(id) : work.some((x) => x.id === id) ? delWork(id) : delAct(id)),
+    edit: (id) => {
+      const v = events.find((x) => x.id === id); if (v) { eventForm(v); return; }
+      const w = work.find((x) => x.id === id); if (w) { workForm(true, w); return; }
+      const a = acts.find((x) => x.id === id); if (a) actForm(a);
+    }
   });
-  return () => offs.forEach((f) => f && f());
+  return off;
 }
 
-export default { render, get fab() { return hasFab() ? { label: "Add", run: fabRun } : null; } };
+export default { render, mountWork, jump, fab: { label: "Add", run: () => fabRun() } };
