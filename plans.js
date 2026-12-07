@@ -66,6 +66,9 @@ if (!document.getElementById("plans-css")) {
 .cd em{display:flex}.cd em svg{width:12px;height:12px}
 .lines{display:flex;flex-direction:column;gap:2px;width:78%;margin-top:2px}.lines i{display:block;height:3px;border-radius:2px}.lines i.a{background:var(--hb)}.lines i.m{background:var(--ac)}
 .lk{display:inline-block;width:18px;height:3px;border-radius:2px;margin-inline-end:6px;vertical-align:middle}
+.cd5{position:relative;overflow:hidden;aspect-ratio:1;border-radius:12px;background:var(--hl);display:grid;place-items:center;font:500 14px 'DM Sans',sans-serif;color:var(--tx);margin:1px}.cd5 .h{position:absolute;left:0;right:0;height:50%}.cd5 .h.a{top:0;background:color-mix(in srgb,var(--hb) 45%,transparent)}.cd5 .h.m{bottom:0;background:color-mix(in srgb,var(--ac) 45%,transparent)}.cd5 span{position:relative}.cd5.td{outline:2px solid var(--nv);outline-offset:1px;font-weight:700}.cd5 em{position:absolute;right:2px;top:2px;display:flex}.cd5 em svg{width:11px;height:11px}
+.whol{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.whot{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);border-radius:99px;padding:2px 9px 2px 3px;white-space:nowrap}.whot .mi{width:18px;height:18px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:10px}.whot.b .mi+.mi{margin-inline-start:-8px;box-shadow:0 0 0 2px var(--card)}
+#pw .dts{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px;scroll-padding-inline:16px}#pw .dts::-webkit-scrollbar{display:none}#pw .dc{flex:0 0 140px;margin:0;padding:12px;scroll-snap-align:start;cursor:pointer;display:flex;flex-direction:column}#pw .dtl{width:50px;height:54px;border-radius:14px;background:var(--tint);display:grid;place-content:center;text-align:center;line-height:1;margin-bottom:8px}#pw .dtl b{font:600 21px Fraunces,Georgia,serif;display:block}#pw .dtl small{font-size:10.5px;font-weight:700;margin-top:2px;display:block}#pw .dc .dn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.3;margin-bottom:2px;padding:0;color:var(--tx)}
 .sbar{display:flex;gap:10px;flex-wrap:wrap}.ph{cursor:pointer}`;
   document.head.appendChild(s);
 }
@@ -147,11 +150,25 @@ function mountWork(el) {
   el.onclick = (e) => { if (e.target.closest("[data-upd]")) updateToday(); };
   return watch(() => { el.innerHTML = todayCard(false); });
 }
+const MS3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], WD3 = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const dBox = (D, c) => `<span class="dtl" style="color:${c}"><b>${Number(D.slice(8))}</b><small>${MS3[Number(D.slice(5, 7)) - 1]}</small></span>`;
+const whoTag = (w) => w === "both" || !w ? `<span class="whot b" style="--c:var(--bo)"><span class="mi" style="background:var(--hb)">A</span><span class="mi" style="background:var(--ac)">M</span>Both</span>` : `<span class="whot" style="--c:${OC[w]}"><span class="mi">${w === "akmal" ? "A" : "M"}</span>${NAMES[w]}</span>`;
+function itemSheet(id, title, sub) {
+  openSheet(`<h3>${esc(title)}</h3><p class="meta" style="margin:-4px 0 16px">${esc(sub)}</p><div class="acts" style="justify-content:space-between"><button class="btn ghost" id="is_del">Remove</button><button class="btn" id="is_edit">Edit</button></div>`);
+  $("is_edit").onclick = () => { closeSheet(); setTimeout(() => editItem(id), 260); };
+  $("is_del").onclick = () => { closeSheet(); setTimeout(() => delItem(id), 260); };
+}
+const delItem = (id) => (events.some((x) => x.id === id) ? delEvent(id) : work.some((x) => x.id === id) ? delWork(id) : delAct(id));
+function editItem(id) {
+  const v = events.find((x) => x.id === id); if (v) { eventForm(v); return; }
+  const w = work.find((x) => x.id === id); if (w) { workForm(true, w); return; }
+  const a = acts.find((x) => x.id === id); if (a) actForm(a);
+}
 function workHtml() {
   const td = today(), up = work.filter((w) => w.from > td).sort((a, b) => (a.from < b.from ? -1 : 1));
-  let h = todayCard(true) + "<h2>Upcoming work</h2>";
+  let h = todayCard(false) + "<h2>Upcoming work</h2>";
   if (!up.length) return h + '<div class="card"><p class="muted">No plans yet. Tap + to add a trip or seminar.</p></div>';
-  return h + `<div class="card">${up.map((w) => `<div class="swc" data-id="${esc(w.id)}"><div class="row"><div class="ico" style="color:${OC[w.who] || OC.both}">${svg(SI[w.status] || "star")}</div><div class="t"><b>${esc(w.status)}${w.place ? " · " + esc(w.place) : ""}</b>${meta(range(w), NAMES[w.who], w.time, w.detail)}</div></div></div>`).join("")}<div class="hint">Swipe left to remove · Double tap to edit</div></div>`;
+  return h + `<div class="dts">${up.map((w) => { const c = OC[w.who] || OC.both, d = new Date(w.from + "T00:00:00"); return `<div class="card dc" data-item="${esc(w.id)}" data-t="${esc(w.status + (w.place ? " · " + w.place : ""))}" data-s="${esc([range(w), NAMES[w.who]].filter(Boolean).join(" · "))}">${dBox(w.from, c)}<b class="dn">${esc(w.status)}</b><span class="meta">${esc([w.place, w.until && w.until !== w.from ? "until " + short(w.until) : WD3[d.getDay()]].filter(Boolean).join(" · "))}</span><div style="margin-top:8px">${whoTag(w.who)}</div></div>`; }).join("")}</div><div class="hint">Tap a plan to edit or remove</div>`;
 }
 
 /* ---- calendar ---- */
@@ -170,23 +187,24 @@ function calHtml() {
   let cells = ["M", "T", "W", "T", "F", "S", "S"].map((d) => `<div class="dn">${d}</div>`).join("") + "<span></span>".repeat(lead);
   for (let d = 1; d <= n; d++) {
     const D = `${calM}-${pad(d)}`, k = marks(D);
-    cells += `<div class="cd ${D === td ? "td" : ""}" ${k.bd ? `data-bday="${esc(k.bd.id)}" style="cursor:pointer"` : ""}><span>${d}</span>${k.bd ? `<em style="color:${OC[k.bd.who] || OC.both}">${svg("cake")}</em>` : ""}<span class="lines">${k.a ? '<i class="a"></i>' : ""}${k.m ? '<i class="m"></i>' : ""}</span></div>`;
+    cells += `<div class="cd5 ${D === td ? "td" : ""}" ${k.bd ? `data-bday="${esc(k.bd.id)}" style="cursor:pointer"` : ""}>${k.a ? '<i class="h a"></i>' : ""}${k.m ? '<i class="h m"></i>' : ""}<span>${d}</span>${k.bd ? `<em style="color:${OC[k.bd.who] || OC.both}">${svg("cake")}</em>` : ""}</div>`;
   }
-  return `<div class="card" data-nav><div class="ch" style="margin-bottom:8px"><button class="pill" data-m="-1" aria-label="Earlier month">‹</button><b>${esc(monthName(calM))}</b><button class="pill" data-m="1" aria-label="Later month">›</button></div><div class="cal">${cells}</div><div class="meta" style="margin-top:8px"><span><i class="lk" style="background:var(--hb)"></i>Akmal</span> <span><i class="lk" style="background:var(--ac)"></i>Mawa</span> <span>· Swipe to change month</span></div></div>${monthList()}`;
+  return `<div class="card" data-nav><div class="ch" style="margin-bottom:8px"><button class="pill" data-m="-1" aria-label="Earlier month">‹</button><b>${esc(monthName(calM))}</b><button class="pill" data-m="1" aria-label="Later month">›</button></div><div class="cal">${cells}</div><div class="meta" style="margin-top:10px;font-size:12px">Top half blue: Akmal busy · Bottom half pink: Mawa busy</div><div class="whol">${whoTag("akmal")}${whoTag("mawa")}${whoTag("both")}</div></div>${monthList()}`;
 }
 function monthList() {
   const first = calM + "-01", last = calM + "-" + pad(new Date(Number(calM.slice(0, 4)), Number(calM.slice(5)), 0).getDate()), items = [];
   events.forEach((e) => {
     if (!e.date) return;
     const d2 = e.date.slice(0, 7) === calM ? e.date : e.yr && calM.slice(5) === e.date.slice(5, 7) && calM + "-" + e.date.slice(8) > e.date ? calM + "-" + e.date.slice(8) : null;
-    if (d2) items.push({ d: d2, t: e.time || "", id: e.id, ic: e.icon, who: e.who, title: e.title, m: [short(d2), NAMES[e.who], e.time, e.place, e.detail] });
+    if (d2) items.push({ d: d2, t: e.time || "", id: e.id, ic: e.icon, who: e.who, title: e.title, sub: [e.time, e.place].filter(Boolean).join(" · ") });
   });
   work.filter((w) => isOut(w.status) && w.from <= last && (w.until || w.from) >= first).forEach((w) => {
     const d2 = w.from < first ? first : w.from;
-    items.push({ d: d2, t: w.time || "", id: w.id, ic: SI[w.status] || "star", who: w.who, title: w.status + (w.place ? " · " + w.place : ""), m: [short(d2), NAMES[w.who], "Work plan", w.time, w.detail] });
+    items.push({ d: d2, t: w.time || "", id: w.id, ic: SI[w.status] || "star", who: w.who, title: w.status + (w.place ? " · " + w.place : ""), sub: [w.until && w.until !== w.from ? "until " + short(w.until) : "", w.time].filter(Boolean).join(" · ") || "Work plan" });
   });
   items.sort((a, b) => (a.d + a.t < b.d + b.t ? -1 : 1));
-  return `<div class="card">${items.length ? items.map((i) => `<div class="swc" data-id="${esc(i.id)}"><div class="row"><div class="ico" style="color:${OC[i.who] || OC.both}">${svg(i.ic)}</div><div class="t"><b>${esc(i.title)}</b>${meta(...i.m)}</div></div></div>`).join("") + '<div class="hint">Swipe left to remove · Double tap to edit</div>' : '<p class="muted">Nothing planned this month.</p>'}</div>`;
+  if (!items.length) return '<h2>This month</h2><div class="card"><p class="muted">Nothing planned this month.</p></div>';
+  return `<h2>This month</h2><div class="dts">${items.map((i) => { const c = OC[i.who] || OC.both, wd = WD3[new Date(i.d + "T00:00:00").getDay()]; return `<div class="card dc" data-item="${esc(i.id)}" data-t="${esc(i.title)}" data-s="${esc([short(i.d), NAMES[i.who], i.sub].filter(Boolean).join(" · "))}">${dBox(i.d, c)}<b class="dn">${esc(i.title)}</b><span class="meta">${esc([wd, i.sub].filter(Boolean).join(" · "))}</span><div style="margin-top:8px">${whoTag(i.who)}</div></div>`; }).join("")}</div><div class="hint">Tap a plan to edit or remove</div>`;
 }
 function eventForm(ev) {
   const e = ev || {}, edit = !!ev;
@@ -264,6 +282,7 @@ function render(view) {
     const sg = t.closest("[data-seg]"); if (sg) { seg = sg.dataset.seg; draw(root); return; }
     if (t.closest("[data-upd]")) { updateToday(); return; }
     const mb = t.closest("[data-m]"); if (mb) { gotoMonth(parseInt(mb.dataset.m, 10)); return; }
+    const it = t.closest("[data-item]"); if (it) { itemSheet(it.dataset.item, it.dataset.t, it.dataset.s); return; }
     const bd = t.closest("[data-bday]");
     if (bd) { const b = events.find((x) => x.id === bd.dataset.bday); if (b) birthday(b); return; }
     if (t.closest("[data-shuffle]")) { shown = IDEAS.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 4); draw(root); return; }
