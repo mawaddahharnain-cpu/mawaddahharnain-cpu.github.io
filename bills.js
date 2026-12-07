@@ -333,4 +333,6 @@ function render(view) {
   return () => { u1(); u2(); u3(); u4(); clearTimeout(tapTimer); };
 }
 
-export default { render, fab: { label: "Add", run: () => fabRun() } };
+function jump(s, d) { if (s) seg = s; month = d && d.month ? d.month : curYM(); }
+
+export default { render, jump, fab: { label: "Add", run: () => fabRun() } };
