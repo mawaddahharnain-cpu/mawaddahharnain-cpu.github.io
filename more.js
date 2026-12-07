@@ -375,7 +375,8 @@ function draw(root) {
   });
 }
 function render(view) {
-  sub = "";
+  sub = ""; try { sub = sessionStorage.getItem("moreSub") || ""; sessionStorage.removeItem("moreSub"); } catch (e) { sub = ""; }
+  if (sub && !SUBS[sub]) sub = "";
   view.innerHTML = '<div id="mw"></div>';
   const root = $("mw"), redraw = () => draw(root);
   const offs = [
