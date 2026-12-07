@@ -60,13 +60,17 @@ if (!document.getElementById("home-css")) {
 .q{font:600 19px/1.4 Fraunces,Georgia,serif;margin:10px 0 6px}
 .ql{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
 .lkb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--hl);background:transparent;color:var(--mu);border-radius:999px;padding:8px 10px;font:500 13px 'DM Sans',sans-serif}.lkb svg{width:15px;height:15px}.lkb.on{color:var(--ac);border-color:var(--ac);background:var(--tint)}.lkb.on svg{fill:currentColor}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.duo>div{display:contents}.duo .card{margin:0;padding:14px;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
-.ch{display:flex;justify-content:space-between;align-items:center}.duo .ch{align-items:flex-start;gap:6px}.duo .ch b{font-size:14px;line-height:1.2;padding-top:6px;min-width:0}
+.car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px;scroll-padding-inline:16px;outline:none}.car::-webkit-scrollbar{display:none}
+.car .sl{flex:0 0 calc(100% - 64px);min-width:0;scroll-snap-align:start;display:flex}.car.one .sl{flex-basis:100%}
+.car .card{margin:0;flex:1;min-width:0;min-height:236px;padding:16px;display:flex;flex-direction:column;justify-content:space-between}
+.car .ch{align-items:flex-start;gap:6px}.car .ch b{font-size:15px;line-height:1.2;padding-top:6px;min-width:0}
+.dots{display:flex;justify-content:center;gap:6px;margin:10px 0 4px}.dots button{width:7px;height:7px;border-radius:99px;border:0;padding:0;background:var(--hl);transition:width .25s}.dots button.on{width:20px;background:var(--ac)}
 #upBox .row{cursor:pointer}
-.chc,.rsv{cursor:pointer}.duo.one{grid-template-columns:1fr}
-.chc .rw{position:relative;width:96px;height:96px;margin:2px auto 6px}.chc .rw svg{width:96px;height:96px;display:block;transform:rotate(-90deg)}.chc .cn{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1}.chc .cn b{display:block;font:600 26px Fraunces,Georgia,serif}.chc .cn span{display:block;font-size:10.5px;color:var(--mu);margin-top:3px}
-.chc .cnm{font-size:13px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chc .cmore{font-size:11.5px;color:var(--mu);text-align:center;margin-top:auto;padding-top:8px}
-.rsv .tot{font:600 24px Fraunces,Georgia,serif;line-height:1.1;margin-top:6px}.rsv .rr{margin-top:10px}.rsv .rl{display:flex;justify-content:space-between;gap:6px;font-size:12.5px}.rsv .rl span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.rsv .bar2{height:6px;border-radius:99px;background:var(--hl);overflow:hidden;margin-top:4px}.rsv .bar2 i{display:block;height:100%;background:var(--ac)}.rsv .cdn{font-size:11.5px;color:var(--ac);margin-top:3px}
+.chc,.rsv{cursor:pointer}
+.chc .rw{position:relative;width:104px;height:104px;margin:8px auto 6px}.chc .rw svg{width:104px;height:104px;display:block;transform:rotate(-90deg)}.chc .cn{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1}.chc .cn b{display:block;font:600 26px Fraunces,Georgia,serif}.chc .cn span{display:block;font-size:10.5px;color:var(--mu);margin-top:3px}
+.chc .cnm{font-size:13.5px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chc .cmore{font-size:12px;color:var(--mu);text-align:center;margin-top:auto;padding-top:8px}
+.rsv .tot{font:600 24px Fraunces,Georgia,serif;line-height:1.1;margin-top:8px}.rsv .rr{margin-top:10px}.rsv .rl{display:flex;justify-content:space-between;gap:6px;font-size:12.5px}.rsv .rl span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.rsv .bar2{height:6px;border-radius:99px;background:var(--hl);overflow:hidden;margin-top:4px}.rsv .bar2 i{display:block;height:100%;background:var(--ac)}.rsv .cdn{font-size:11.5px;color:var(--ac);margin-top:3px}
+@media (prefers-reduced-motion:reduce){.dots button{transition:none}}
 .cl-late{color:#c4416f}.cl-soon{color:#b8741a}.cl-ok{color:#2f8f74}`;
   document.head.appendChild(s);
 }
@@ -81,8 +85,9 @@ function mount(view) {
   <div class="card search">${svg("search")}<input class="sin" id="hq" placeholder="Search everything" autocomplete="off" enterkeyhint="search" aria-label="Search everything"><button class="x" id="hx" style="visibility:hidden" aria-label="Clear search">✕</button></div><div id="sr"></div>
   <div class="hero"><div class="ph" id="hph" role="button" aria-label="Change wedding photo"></div><div class="big">${daysBetween(START, td)}</div><div class="hl">days together</div><div class="hs">Since 6 Sep 2026</div></div>
   <div id="qbox"></div>
-  <div class="duo"><div id="wbox"></div><div id="cbox"></div></div>
-  <div class="duo" id="crBox"><div id="careBox"></div><div id="resBox"></div></div>
+  <div id="wbox"></div>
+  <h2>For us</h2>
+  <div class="car" id="car" tabindex="0"><div class="sl" id="cbox"></div><div class="sl" id="careBox"></div><div class="sl" id="resBox"></div></div><div class="dots" id="dots"></div>
   <h2>Today</h2><div class="card" id="todayBox"></div>
   <h2>Coming up</h2><div class="card" id="upBox"></div>`;
 
@@ -151,7 +156,18 @@ function mount(view) {
     const short = byKm ? num + " km" : late ? num + " late" : dd === 0 ? "Today" : dd + " day" + (dd === 1 ? "" : "s");
     return { c, u, late, soon, frac, num, unit, short, cls: late ? "late" : soon ? "soon" : "ok", col: late ? "#c4416f" : soon ? "#d99a2b" : "#2f8f74" };
   }).filter(Boolean).sort((a, b) => a.u - b.u);
-  const laySlots = () => { const cr = $("crBox"), a = !!careBox.innerHTML, r = !!resBox.innerHTML; cr.style.display = a || r ? "" : "none"; cr.classList.toggle("one", !(a && r)); };
+  const car = $("car"), dots = $("dots");
+  const vis = () => [...car.children].filter((x) => x.innerHTML.trim());
+  const curI = () => { const V = vis(); if (V.length < 2) return 0; const w = V[1].offsetLeft - V[0].offsetLeft; return Math.max(0, Math.min(V.length - 1, Math.round(car.scrollLeft / w))); };
+  const toI = (i) => { const V = vis(); if (V[i]) car.scrollTo({ left: V[i].offsetLeft - V[0].offsetLeft, behavior: "smooth" }); };
+  const laySlots = () => {
+    [...car.children].forEach((x) => { x.style.display = x.innerHTML.trim() ? "" : "none"; });
+    const V = vis(); car.classList.toggle("one", V.length < 2);
+    dots.innerHTML = V.length < 2 ? "" : V.map((_, i) => `<button class="${i === curI() ? "on" : ""}" data-i="${i}" aria-label="Card ${i + 1}"></button>`).join("");
+  };
+  car.addEventListener("scroll", () => { const i = curI(); dots.querySelectorAll("button").forEach((d, k) => d.classList.toggle("on", k === i)); }, { passive: true });
+  dots.onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) toI(+b.dataset.i); };
+  car.onkeydown = (e) => { if (e.key === "ArrowRight") { e.preventDefault(); toI(curI() + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); toI(curI() - 1); } };
   const drawCare = () => {
     const L = careList();
     if (!L.length) { careBox.innerHTML = ""; laySlots(); return; }
