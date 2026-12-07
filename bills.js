@@ -55,6 +55,7 @@ if (!document.getElementById("bills-css2")) {
 .ch .acts2{display:flex;gap:8px;align-items:center}.add.ghost{background:var(--hl);color:var(--mu)}
 .shb{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:2px 0;color:var(--mu);font:500 14px 'DM Sans',sans-serif}
 .shb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}.shb.o svg{transform:rotate(180deg)}
+.rbal{display:flex;align-items:baseline;gap:8px;margin-top:2px}.rbal b{font:600 22px Fraunces,Georgia,serif}.rbal span{font-size:12px;color:var(--mu)}
 .bar.two{display:flex}.bar.two i{flex:none;border-radius:0}.bar.two i.u{background:#e8a9c0}.tsw{width:46px;height:28px;border-radius:999px;background:var(--hl);position:relative;border:0;flex:none}.tsw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:var(--sh)}.tsw.on{background:var(--ok)}.tsw.on::after{left:21px}.srow2{display:flex;align-items:center;gap:12px;padding:12px 0}.srow2 .t{flex:1;font-weight:600}
 .fold{display:none}.fold.on{display:block}
 .hrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--hl)}.hrow .t{flex:1;min-width:0}
@@ -171,9 +172,9 @@ function savingsHtml() {
   const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
   const byAdded = (a, b) => (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 1e15) - (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 1e15);
   const row = (g) => {
-    const sv = Number(g.saved || 0), us = Number(g.used || 0), tg = Number(g.target || 0), done = tg > 0 && sv + us >= tg, pc = tg ? Math.min(100, (sv / tg) * 100) : 0, up = tg ? Math.min(100 - pc, (us / tg) * 100) : 0;
+    const sv = Number(g.saved || 0), us = Number(g.used || 0), tg = Number(g.target || 0), done = tg > 0 && sv >= tg, pc = tg ? Math.max(0, Math.min(100, (sv / tg) * 100)) : 0;
     const when = g.tdate ? MN[Number(g.tdate.slice(5, 7)) - 1] + " " + g.tdate.slice(0, 4) : "";
-    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:10px 0"><div class="ch"><b>${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px">Goal reached!</span>' : ""}</b>${AB(g)}</div><div class="bar ${us > 0 ? "two" : ""}"><i style="width:${pc}%"></i>${us > 0 ? `<i class="u" style="width:${up}%"></i>` : ""}</div>${us > 0 ? meta(money(sv) + " left", money(us) + " used", "Goal " + money(tg), when) : meta(money(sv) + " saved", "Goal " + money(tg), when)}</div></div>`;
+    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:10px 0"><div class="ch"><b>${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px">Goal reached!</span>' : ""}</b>${AB(g)}</div><div class="rbal"><b>${money(sv)}</b><span>Goal ${money(tg)}</span></div><div class="bar"><i style="width:${pc}%"></i></div>${meta("Put in " + money(sv + us), us > 0 ? "Booked " + money(us) : "", when)}</div></div>`;
   };
   let n = 0;
   const prow = (g) => {
