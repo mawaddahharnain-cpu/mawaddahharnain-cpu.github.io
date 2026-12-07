@@ -245,11 +245,11 @@ const CP = {
   air: '<path d="M3 9h11a3 3 0 10-3-3M3 13h15a3 3 0 11-3 3M3 17h8"/>', health: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',
   id: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-2 5.5-2 6 0M14 10h4M14 14h4"/>',
   paw: '<circle cx="7" cy="10" r="1.6"/><circle cx="11" cy="6.5" r="1.6"/><circle cx="15.5" cy="7.5" r="1.6"/><circle cx="18" cy="12" r="1.6"/><path d="M12 12c-3 0-5 3-5 5 0 2 2 2 5 1 3 1 5 1 5-1 0-2-2-5-5-5z"/>', star: P.star,
-  check: '<path d="M5 12l5 5 9-10"/>', gauge: '<path d="M4 17a8 8 0 1116 0M12 17l4-5"/>', chev: '<path d="M6 9l6 6 6-6"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', dots: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>'
+  plus: '<path d="M12 5v14M5 12h14"/>', gauge: '<path d="M4 17a8 8 0 1116 0M12 17l4-5"/>', chev: '<path d="M6 9l6 6 6-6"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', dots: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>'
 };
 const CKEYS = ["car", "home", "shield", "air", "health", "id", "paw", "star"];
 const CLAB = { car: "Car", home: "Home", shield: "Insurance", air: "Aircond", health: "Health", id: "ID", paw: "Pet", star: "Other" };
-const CSPEND = { car: "Transport", home: "Household", health: "Care", dots: "Care" };
+const CSPEND = { car: "Transport", home: "Household", air: "Household", shield: "Bills", health: "Care" };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const fd = (s) => `${Number(s.slice(8, 10))} ${MON[Number(s.slice(5, 7)) - 1]}`;
 const fdy = (s) => `${fd(s)} ${s.slice(0, 4)}`;
@@ -277,7 +277,7 @@ function careRow(c) {
   const log = (c.log || []).slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : a.k < b.k ? 1 : -1));
   const sub = c.due ? "Due " + fd(c.due) + (Number(c.every) ? " · " + everyLab(c.every).toLowerCase() : "") : "No due date";
   let h = `<div class="card cc"><div class="swc" data-id="${esc(c.id)}"><div class="ch" style="padding:2px 0"><div style="display:flex;align-items:center;gap:12px;min-width:0"><div class="ico">${csvg(c.icon)}</div><div class="t" style="min-width:0"><b>${esc(c.name)}</b>${meta(sub)}</div></div>
-  <span class="cbar">${lab ? `<span class="cpill ${cls}">${esc(lab)}</span>` : ""}<button class="cx" data-cdone aria-label="Mark done">${svg(CP.check)}</button>${c.track ? `<button class="cx" data-ckm aria-label="Mileage">${svg(CP.gauge)}</button>` : ""}<button class="cx ${openC.has(c.id) ? "o" : ""}" data-copen aria-label="History">${svg(CP.chev)}</button></span></div>`;
+  <span class="cbar">${lab ? `<span class="cpill ${cls}">${esc(lab)}</span>` : ""}<button class="cx" data-cdone aria-label="Mark done">${svg(CP.plus)}</button>${c.track ? `<button class="cx" data-ckm aria-label="Mileage">${svg(CP.gauge)}</button>` : ""}<button class="cx ${openC.has(c.id) ? "o" : ""}" data-copen aria-label="History">${svg(CP.chev)}</button></span></div>`;
   if (c.track) {
     const km = Number(c.km || 0), nk = Number(c.nextKm || 0), ev = Number(c.kmEvery || 0), pc = nk > 0 && ev > 0 ? Math.max(0, Math.min(100, ((km - (nk - ev)) / ev) * 100)) : 0;
     h += `<div class="cstat"><div><b>${nm(km)}</b><span>km now</span></div>${nk > 0 ? `<div style="text-align:right"><b class="${cls === "ok" ? "" : "w"}">${nm(Math.max(0, nk - km))}</b><span>km to next service</span></div>` : ""}</div>${nk > 0 ? `<div class="bar"><i style="width:${pc}%"></i></div>` : ""}${meta(nk > 0 ? "Next service at " + nm(nk) + " km" + (c.due ? " or " + fd(c.due) + ", whichever comes first" : "") : "", c.kmAt ? "Mileage updated " + fd(c.kmAt) : "")}`;
@@ -320,19 +320,16 @@ function careForm(c) {
   };
 }
 function careDone(c) {
-  const pre = c.icon === "car" ? "car" : c.icon === "home" || c.icon === "air" ? "home" : c.icon === "health" ? "health" : "dots";
   openSheet(`<h3>${esc(c.name)} done</h3>
   ${field("Date", `<input class="in" id="d_d" type="date" value="${today()}">`)}
   ${c.track ? field("Mileage (km)", `<input class="in" id="d_k" type="number" inputmode="numeric" min="0" value="${c.km ? c.km : ""}">`) : ""}
   ${field("What was done (optional)", '<input class="in" id="d_t" maxlength="80">')}
   ${field("Cost (RM)", '<input class="in" id="d_c" type="number" inputmode="decimal" step="0.01" min="0">')}
   ${field("Paid by", chips("d_w", [["akmal", "Akmal"], ["mawa", "Mawa"]], myKey()))}
-  <div class="f"><div class="icpick w" id="d_i">${["car", "home", "health", "dots"].map((k) => `<button type="button" data-k="${k}" class="${k === pre ? "on" : ""}" aria-label="${CSPEND[k]}">${svg(CP[k])}</button>`).join("")}</div></div>
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="d_save">Save</button></div>`);
-  $("d_i").onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; [...$("d_i").children].forEach((x) => x.classList.remove("on")); b.classList.add("on"); };
   $("d_save").onclick = () => {
     const d = $("d_d").value || today(), km = c.track ? parseFloat($("d_k").value) || 0 : 0, cost = parseFloat($("d_c").value) || 0, by = chipValue("d_w") || myKey(), t = $("d_t").value.trim(), k = Date.now().toString(36);
-    const cat = CSPEND[($("d_i").querySelector(".on") || { dataset: { k: "dots" } }).dataset.k];
+    const cat = CSPEND[c.icon] || "Care";
     const upd = { log: arrayUnion({ k, d, km, cost, by, t }), appt: "" };
     const every = Number(c.every || 0);
     if (every > 0) { let nd = c.due || d; do { nd = addMo(nd, every); } while (nd <= d); upd.due = nd; } else if (c.due) upd.due = "";
