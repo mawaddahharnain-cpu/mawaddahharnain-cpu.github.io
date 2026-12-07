@@ -145,7 +145,7 @@ function mountWork(el) {
 function workHtml() {
   const td = today(), up = work.filter((w) => w.from > td).sort((a, b) => (a.from < b.from ? -1 : 1));
   let h = todayCard(true) + "<h2>Upcoming work</h2>";
-  if (!up.length) return h + '<div class="card"><p class="muted">No plans yet. Tap + to plan a seminar or trip ahead. It will update your status by itself on those days.</p></div>';
+  if (!up.length) return h + '<div class="card"><p class="muted">No plans yet. Tap + to add a trip or seminar.</p></div>';
   return h + `<div class="card">${up.map((w) => `<div class="swc" data-id="${esc(w.id)}"><div class="row"><div class="ico" style="color:${OC[w.who] || OC.both}">${svg(SI[w.status] || "star")}</div><div class="t"><b>${esc(w.status)}${w.place ? " · " + esc(w.place) : ""}</b>${meta(range(w), NAMES[w.who], w.time, w.detail)}</div></div></div>`).join("")}<div class="hint">Swipe left to remove · Double tap to edit</div></div>`;
 }
 
