@@ -44,7 +44,7 @@ function mainHtml() {
   <h2>Settings</h2><div class="card">
   <div class="mrow"><div class="t"><b>Signed in with Google</b><div class="meta">${esc(email)}</div></div></div>
   <div class="mrow"><div class="t"><b>Theme</b></div>${[["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => `<button class="pill ${th === v ? "on" : ""}" data-theme="${v}">${l}</button>`).join("")}</div>
-  <div class="mrow"><div class="t"><b>Language</b></div>${LANGS.map(([v, l]) => `<button class="pill ${getLang() === v ? "on" : ""}" data-lang="${v}" data-nt>${l}</button>`).join("")}</div>
+  <div class="mrow"><div class="t"><b>Language</b></div><select class="in" style="width:150px" data-langsel data-nt>${LANGS.map(([v, l]) => `<option value="${v}" ${getLang() === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
   <div class="mrow"><div class="t"><b>Push notifications</b><div class="meta" data-pmeta>Reminders and nudges on this phone</div></div><button class="pill" data-push>Turn on</button></div>
   <div class="mrow"><div class="t"><b>Remind me before bills</b></div><select class="in" style="width:120px" data-lead>${[1, 3, 7].map((n) => `<option value="${n}" ${lead === n ? "selected" : ""}>${n} day${n > 1 ? "s" : ""}</option>`).join("")}</select></div>
   <div class="mrow"><div class="ico">${svg(P.cam)}</div><div class="t"><b>Profile pictures</b><div class="meta">Everyone can upload</div></div><button class="pill" data-pp>Change</button></div>
@@ -145,8 +145,7 @@ function render(view) {
     const t = e.target;
     const sb = t.closest("[data-sub]"); if (sb) { sub = sb.dataset.sub; draw(root); window.scrollTo(0, 0); return; }
     if (t.closest("[data-back]")) { sub = ""; draw(root); return; }
-    const lg = t.closest("button[data-lang]"); if (lg) { setLang(lg.dataset.lang); return; }
-    const pu = t.closest("button[data-push]"); if (pu) { pu.disabled = true; (pu.dataset.on ? disablePush() : enablePush()).then((msg) => { toast(msg); draw(root); }); return; }
+        const pu = t.closest("button[data-push]"); if (pu) { pu.disabled = true; (pu.dataset.on ? disablePush() : enablePush()).then((msg) => { toast(msg); draw(root); }); return; }
     const th = t.closest("button[data-theme]"); if (th) { setTheme(th.dataset.theme); draw(root); toast("Theme changed"); return; }
     if (t.closest("[data-pp]")) { ppSheet(); return; }
     if (t.closest("[data-wp]")) { pickPhoto("wedding"); return; }
@@ -163,7 +162,7 @@ function render(view) {
     if (sub === "Notes" && t.closest("[data-open]")) { const n = notes.find((x) => x.id === id); if (n) noteForm(n); }
     if (sub === "Recipes" && t.closest("[data-open]")) { const r = recipes.find((x) => x.id === id); if (r) recipeForm(r); }
   });
-  root.addEventListener("change", (e) => { const s = e.target.closest("[data-lead]"); if (s) setDoc(doc(db, "settings", "app"), { lead: Number(s.value) }, { merge: true }).then(() => toast("Reminder saved")).catch(fail); });
+  root.addEventListener("change", (e) => { const ls = e.target.closest("[data-langsel]"); if (ls) { setLang(ls.value); return; } const s = e.target.closest("[data-lead]"); if (s) setDoc(doc(db, "settings", "app"), { lead: Number(s.value) }, { merge: true }).then(() => toast("Reminder saved")).catch(fail); });
   gestures(root, {
     del: async (id) => {
       const map = { Notes: ["notes", notes, "title", "Remove this note?"], Bucketlist: ["bucket", bucket, "title", "Remove this wish?"], Recipes: ["recipes", recipes, "name", "Remove this recipe?"] }[sub]; if (!map) return;
