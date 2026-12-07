@@ -80,7 +80,7 @@ function mount(view) {
   <h2>Today</h2><div class="card" id="todayBox"></div>
   <h2>Coming up</h2><div class="card" id="upBox"></div>`;
 
-  const D = { tasks: [], events: [], work: [], bills: [], spending: [], savings: [], activities: [] };
+  const D = { tasks: [], events: [], work: [], bills: [], spending: [], savings: [], activities: [], care: [] };
   let q = "", photo = "", likes = {};
   const offs = [];
 
@@ -141,13 +141,14 @@ function mount(view) {
     return d >= t0 ? d : null;
   };
   const drawUp = () => {
-    const L = D.events.map((e) => ({ e, d: nxt(e) })).filter((o) => o.d).sort((a, b) => a.d - b.d);
+    const t1 = parse(td), cl = D.care.filter((c) => c.due && (parse(c.due) - t1) / 864e5 <= 30).map((c) => ({ e: { title: c.name, who: "both", icon: "plans", date: c.due, care: true }, d: parse(c.due) }));
+    const L = D.events.map((e) => ({ e, d: nxt(e) })).filter((o) => o.d).concat(cl).sort((a, b) => a.d - b.d);
     if (!L.length) { upBox.innerHTML = '<p class="muted">Nothing coming up.</p>'; return; }
-    upBox.innerHTML = L.slice(0, 3).map(({ e, d }) => `<div class="row" data-day="${iso(d)}"><div class="ico" style="color:${OC[e.who] || OC.both}">${svg(e.icon === "cake" ? "cake" : e.icon || "plans")}</div><div class="t"><b>${esc(e.title)}</b>${meta(dayLabel(iso(d)), NAMES[e.who], e.time, e.place)}</div></div>`).join("") + (L.length > 3 ? `<div class="meta" style="padding-top:8px">+${L.length - 3} more in Calendar</div>` : "");
+    upBox.innerHTML = L.slice(0, 3).map(({ e, d }) => `<div class="row" ${e.care ? 'data-more="1"' : `data-day="${iso(d)}"`}><div class="ico" style="color:${OC[e.who] || OC.both}">${svg(e.icon === "cake" ? "cake" : e.icon || "plans")}</div><div class="t"><b>${esc(e.title)}</b>${meta(dayLabel(iso(d)), e.care ? "Care & Renewals" : NAMES[e.who], e.time, e.place)}</div></div>`).join("") + (L.length > 3 ? `<div class="meta" style="padding-top:8px">+${L.length - 3} more in Calendar</div>` : "");
   };
-  upBox.onclick = (e) => { const r = e.target.closest("[data-day]"); if (r) go({ tab: "plans", seg: "Calendar", day: r.dataset.day }); };
+  upBox.onclick = (e) => { if (e.target.closest("[data-more]")) { go({ tab: "more" }); return; } const r = e.target.closest("[data-day]"); if (r) go({ tab: "plans", seg: "Calendar", day: r.dataset.day }); };
 
-  Object.keys(D).forEach((c) => offs.push(onSnapshot(collection(db, c), (s) => { D[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (q) drawSearch(); if (c === "events") drawUp(); }, () => {})));
+  Object.keys(D).forEach((c) => offs.push(onSnapshot(collection(db, c), (s) => { D[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (q) drawSearch(); if (c === "events" || c === "care") drawUp(); }, () => {})));
   drawUp();
 
   return () => offs.forEach((f) => f && f());
