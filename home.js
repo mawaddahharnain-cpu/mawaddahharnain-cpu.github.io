@@ -1,0 +1,159 @@
+import { collection, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { db, PEOPLE, myKey, $, esc, meta, icon, today, iso, parse, dayLabel, daysBetween, toast } from "./core.js";
+import tasks from "./tasks.js";
+import plans from "./plans.js";
+import { mountCycle } from "./cycle.js";
+import { NAMES_SVG } from "./names.js";
+
+const START = "2026-09-06";
+const QUOTES = [
+  ["Among His signs is that He created spouses for you from among yourselves, so you may find peace in them, and He placed love and mercy between you.", "Quran 30:21"],
+  ["The best of you is the one who is best to his family.", "Hadith, Tirmidhi"],
+  ["They are a garment for you, and you are a garment for them.", "Quran 2:187"],
+  ["Our Lord, grant us joy in our spouses and children.", "Quran 25:74"],
+  ["Whoever does not thank people does not thank Allah.", "Hadith, Abu Dawud"],
+  ["Make things easy and do not make them difficult.", "Hadith, Bukhari"],
+  ["Home is wherever you are.", "A saying for us"]
+];
+const NAMES = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
+const OC = { akmal: "var(--hb)", mawa: "var(--ac)", both: "var(--bo)" };
+const P = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>',
+  cake: '<path d="M4 20h16v-6H4zM6 14v-3h12v3M12 11V8M12 5v1"/>',
+  plans: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  office: '<path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3M3 21h18"/>',
+  plane: '<path d="M3 12l18-8-6 16-3-7z"/>',
+  home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+  cup: '<path d="M5 8h12v6a5 5 0 01-5 5h-2a5 5 0 01-5-5zM17 10h2a2 2 0 010 4h-2"/>'
+};
+const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n] || P.star}</svg>`;
+
+if (!document.getElementById("home-css")) {
+  const s = document.createElement("style"); s.id = "home-css";
+  s.textContent = `:root{--nc:rgba(246,244,242,.62)}:root[data-theme=dark]{--nc:rgba(255,255,255,.07)}
+.hdr{margin:6px 2px 18px}.gt{font:600 16px/1.3 Fraunces,Georgia,serif;color:var(--mu);margin-bottom:4px}
+.nm{color:var(--tx);margin:0;padding:4px 0 2px;line-height:0;font-size:0}.nm svg{display:block;width:min(100%,320px);height:auto;overflow:visible}
+.search{display:flex;gap:10px;align-items:center;color:var(--mu);margin-bottom:12px;padding:12px 16px}
+.sin{flex:1;min-width:0;border:0;outline:0;background:transparent;font:400 16px 'DM Sans',sans-serif;color:var(--tx);padding:0;height:24px}
+.x{border:0;background:none;color:var(--mu);font-size:16px;padding:0 4px}
+.sg{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:10px 0 0}.sg:first-child{margin-top:0}
+#sr .row{cursor:pointer}
+.ph{overflow:hidden;cursor:pointer}.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.qc{background:var(--nc);padding:16px 18px}.qm{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.q{font:600 19px/1.4 Fraunces,Georgia,serif;margin:10px 0 6px}
+.ql{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.lkb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--hl);background:transparent;color:var(--mu);border-radius:999px;padding:8px 10px;font:500 13px 'DM Sans',sans-serif}.lkb svg{width:15px;height:15px}.lkb.on{color:var(--ac);border-color:var(--ac);background:var(--tint)}.lkb.on svg{fill:currentColor}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.duo>div{display:contents}.duo .card{margin:0;padding:14px;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.ch{display:flex;justify-content:space-between;align-items:center}.duo .ch{align-items:flex-start;gap:6px}.duo .ch b{font-size:14px;line-height:1.2;padding-top:6px;min-width:0}
+#upBox .row{cursor:pointer}`;
+  document.head.appendChild(s);
+}
+
+const greet = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? "Good Morning!" : h >= 12 && h < 17 ? "Good Afternoon!" : h >= 17 && h < 21 ? "Good Evening!" : "Good Night!"; };
+const go = (d) => window.dispatchEvent(new CustomEvent("nav", { detail: d }));
+const fail = () => toast("Could not save. Check your connection.");
+
+function compress(file, max) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = max;
+      c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, max, max);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("bad image")); };
+    img.src = url;
+  });
+}
+
+function mount(view) {
+  const td = today();
+  view.innerHTML = `<header class="hdr"><div class="gt">${greet()}</div><h1 class="nm" aria-label="Akmal &amp; Mawaddah">${NAMES_SVG}</h1></header>
+  <div class="card search">${svg("search")}<input class="sin" id="hq" placeholder="Search everything" autocomplete="off" enterkeyhint="search" aria-label="Search everything"><button class="x" id="hx" style="visibility:hidden" aria-label="Clear search">✕</button></div><div id="sr"></div>
+  <div class="hero"><div class="ph" id="hph" role="button" aria-label="Change wedding photo"></div><div class="big">${daysBetween(START, td)}</div><div class="hl">days together</div><div class="hs">Since 6 Sep 2026</div></div>
+  <div id="qbox"></div>
+  <div class="duo"><div id="wbox"></div><div id="cbox"></div></div>
+  <h2>Today</h2><div class="card" id="todayBox"></div>
+  <h2>Coming up</h2><div class="card" id="upBox"></div>`;
+
+  const D = { tasks: [], events: [], work: [], bills: [], spending: [], savings: [], activities: [] };
+  let q = "", photo = "", likes = {};
+  const offs = [];
+
+  /* photo (small pictures are kept inside the database, so no extra storage is needed) */
+  const drawHero = () => { $("hph").innerHTML = photo ? `<img alt="Wedding photo" src="${photo}">` : icon("cam"); };
+  const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/*";
+  fi.onchange = async () => {
+    const f = fi.files[0]; fi.value = ""; if (!f) return;
+    try { const data = await compress(f, 480); await setDoc(doc(db, "photos", "wedding"), { data, by: myKey(), at: serverTimestamp() }); toast("Photo saved"); } catch (e) { fail(); }
+  };
+  $("hph").onclick = () => fi.click();
+  offs.push(onSnapshot(doc(db, "photos", "wedding"), (s) => { photo = s.exists() ? s.data().data || "" : ""; drawHero(); }, () => {}));
+  drawHero();
+
+  /* quote */
+  const qi = Math.floor(Date.now() / 864e5) % QUOTES.length;
+  const drawQuote = () => {
+    const a = likes.akmal, m = likes.mawa, me = likes[myKey()], qt = QUOTES[qi];
+    const st = a && m ? "Akmal and Mawa liked this quote" : m ? "Mawa liked this quote" : a ? "Akmal liked this quote" : "Tap the heart to like this quote";
+    $("qbox").innerHTML = `<div class="card qc"><div class="qm">Quote of the day</div><div class="q">“${esc(qt[0])}”</div><div class="meta">${esc(qt[1])}</div><div class="ql"><button class="lkb ${me ? "on" : ""}" data-like aria-label="Like this quote">${svg("heart")}</button><span class="meta">${st}</span></div></div>`;
+  };
+  $("qbox").onclick = (e) => { if (e.target.closest("[data-like]")) setDoc(doc(db, "likes", td), { [myKey()]: !likes[myKey()] }, { merge: true }).catch(fail); };
+  offs.push(onSnapshot(doc(db, "likes", td), (s) => { likes = s.exists() ? s.data() : {}; drawQuote(); }, () => {}));
+  drawQuote();
+
+  /* work + cycle + today */
+  offs.push(plans.mountWork($("wbox")));
+  offs.push(mountCycle($("cbox")));
+  offs.push(tasks.mountToday($("todayBox")));
+
+  /* search */
+  const results = () => {
+    const v = q.trim().toLowerCase(); if (!v) return [];
+    const has = (...a) => a.some((x) => x && String(x).toLowerCase().includes(v)), R = [];
+    D.tasks.forEach((k) => { if (has(k.t, k.note, PEOPLE[k.who] && PEOPLE[k.who].name)) R.push({ g: "Tasks", ic: "plans", t: k.t, m: [PEOPLE[k.who] ? PEOPLE[k.who].name : "", k.due ? dayLabel(k.due) : ""], go: { tab: "tasks" } }); });
+    D.events.forEach((e) => { if (has(e.title, e.place, e.detail)) R.push({ g: "Events", ic: e.icon === "cake" ? "cake" : e.icon || "plans", t: e.title, m: [e.date ? dayLabel(e.date) : ""], go: { tab: "plans", seg: "Calendar", day: e.date } }); });
+    D.work.forEach((w) => { if (has(w.status, w.place, w.detail)) R.push({ g: "Work plans", ic: "office", t: w.status + (w.place ? " · " + w.place : ""), m: [w.from ? dayLabel(w.from) : "", NAMES[w.who]], go: { tab: "plans", seg: "Work" } }); });
+    D.bills.forEach((b) => { if (!b.stoppedFrom && has(b.name)) R.push({ g: "Bills", ic: "plans", t: b.name, m: [NAMES[b.owner] || ""], go: { tab: "bills", seg: "Bills" } }); });
+    D.spending.forEach((s) => { if (has(s.name, s.category, s.detail)) R.push({ g: "Spending", ic: "plans", t: s.name || s.category, m: ["RM " + s.amount, s.category], go: { tab: "bills", seg: "Spending", month: (s.date || "").slice(0, 7) } }); });
+    D.savings.forEach((g) => { if (has(g.name)) R.push({ g: "Savings", ic: "plans", t: g.name, m: ["RM " + (g.saved || 0) + " saved"], go: { tab: "bills", seg: "Savings" } }); });
+    D.activities.forEach((a) => { if (has(a.title, a.place)) R.push({ g: "Our activities", ic: "heart", t: a.title, m: [a.place || "On our list"], go: { tab: "plans", seg: "Activities" } }); });
+    return R;
+  };
+  let goMap = [];
+  const drawSearch = () => {
+    const box = $("sr"); $("hx").style.visibility = q ? "visible" : "hidden";
+    if (!q.trim()) { box.innerHTML = ""; goMap = []; return; }
+    const R = results();
+    if (!R.length) { box.innerHTML = `<div class="card"><div class="meta">Nothing found for “${esc(q.trim())}”.</div></div>`; goMap = []; return; }
+    goMap = []; const gs = [...new Set(R.map((r) => r.g))];
+    box.innerHTML = `<div class="card">${gs.map((g) => `<div class="sg">${esc(g)}</div>` + R.filter((r) => r.g === g).slice(0, 4).map((r) => { goMap.push(r.go); return `<div class="row" data-go="${goMap.length - 1}"><div class="ico">${svg(r.ic)}</div><div class="t"><b>${esc(r.t)}</b>${meta(...r.m)}</div></div>`; }).join("")).join("")}</div>`;
+  };
+  $("hq").oninput = (e) => { q = e.target.value; drawSearch(); };
+  $("hx").onclick = () => { $("hq").value = ""; q = ""; drawSearch(); };
+  $("sr").onclick = (e) => { const r = e.target.closest("[data-go]"); if (r && goMap[+r.dataset.go]) go(goMap[+r.dataset.go]); };
+
+  /* coming up */
+  const upBox = $("upBox");
+  const nxt = (e) => {
+    if (!e.date) return null;
+    const t0 = parse(td); let d = parse(e.date);
+    if (e.yr) { d = new Date(t0.getFullYear(), d.getMonth(), d.getDate()); if (d < t0) d = new Date(t0.getFullYear() + 1, d.getMonth(), d.getDate()); }
+    return d >= t0 ? d : null;
+  };
+  const drawUp = () => {
+    const L = D.events.map((e) => ({ e, d: nxt(e) })).filter((o) => o.d).sort((a, b) => a.d - b.d);
+    if (!L.length) { upBox.innerHTML = '<p class="muted">Nothing coming up.</p>'; return; }
+    upBox.innerHTML = L.slice(0, 3).map(({ e, d }) => `<div class="row" data-day="${iso(d)}"><div class="ico" style="color:${OC[e.who] || OC.both}">${svg(e.icon === "cake" ? "cake" : e.icon || "plans")}</div><div class="t"><b>${esc(e.title)}</b>${meta(dayLabel(iso(d)), NAMES[e.who], e.time, e.place)}</div></div>`).join("") + (L.length > 3 ? `<div class="meta" style="padding-top:8px">+${L.length - 3} more in Calendar</div>` : "");
+  };
+  upBox.onclick = (e) => { const r = e.target.closest("[data-day]"); if (r) go({ tab: "plans", seg: "Calendar", day: r.dataset.day }); };
+
+  Object.keys(D).forEach((c) => offs.push(onSnapshot(collection(db, c), (s) => { D[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (q) drawSearch(); if (c === "events") drawUp(); }, () => {})));
+  drawUp();
+
+  return () => offs.forEach((f) => f && f());
+}
+
+export default { mount };
