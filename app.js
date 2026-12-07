@@ -34,7 +34,7 @@ onAuthStateChanged(auth, async (user) => {
     await signOut(auth); show("login"); say("This is a private app. That Google account is not allowed."); return;
   }
   if (started) return; started = true;
-  for (const k of ["tasks", "plans", "bills", "more"]) { try { mods[k] = (await import("./" + k + ".js")).default; } catch (e) { /* not built yet */ } }
+  for (const k of ["tasks", "plans", "bills", "more", "home"]) { try { mods[k] = (await import("./" + k + ".js")).default; } catch (e) { /* not built yet */ } }
   buildNav(); go(tab); show("app");
 });
 
@@ -54,7 +54,7 @@ function go(k) {
   [...$("nav").children].forEach((b) => b.classList.toggle("on", b.dataset.tab === k));
   const view = $("view"), m = mods[k];
   view.innerHTML = "";
-  if (k === "home") cleanup = home(view);
+  if (k === "home") cleanup = mods.home && mods.home.mount ? mods.home.mount(view) : home(view);
   else if (m && m.render) cleanup = m.render(view) || null;
   else if (k === "more") cleanup = moreFallback(view);
   else view.innerHTML = `<h1>${esc(TABS.find((t) => t[0] === k)[1])}</h1><div class="card"><p class="muted">Coming soon. We will build this one next.</p></div>`;
@@ -68,13 +68,11 @@ function go(k) {
 function home(view) {
   view.innerHTML = `<header class="hdr"><div class="gt">${greet()}</div><h1 class="nm">Akmal &amp; Mawaddah</h1></header>
   <section class="hero"><div class="ph">${icon("cam")}</div><div class="big">${daysBetween(START, today())}</div><div class="hl">days together</div><div class="hs">Since 6 Sep 2026</div></section>
-  <div id="workBox"></div>
   <h2>Today</h2><div class="card" id="todayBox"></div>`;
-  const box = $("todayBox"), offs = [];
-  if (mods.plans && mods.plans.mountWork) offs.push(mods.plans.mountWork($("workBox")));
-  if (mods.tasks && mods.tasks.mountToday) offs.push(mods.tasks.mountToday(box));
-  else box.innerHTML = '<p class="muted">Tasks are coming soon.</p>';
-  return () => offs.forEach((f) => f && f());
+  const box = $("todayBox");
+  if (mods.tasks && mods.tasks.mountToday) return mods.tasks.mountToday(box);
+  box.innerHTML = '<p class="muted">Tasks are coming soon.</p>';
+  return null;
 }
 
 function moreFallback(view) {
@@ -86,3 +84,8 @@ function moreFallback(view) {
   $("out").onclick = () => signOut(auth);
   return null;
 }
+window.addEventListener("nav", (e) => {
+  const d = e.detail || {}; if (!d.tab) return;
+  const m = mods[d.tab]; if (m && m.jump) m.jump(d.seg, d);
+  go(d.tab);
+});
