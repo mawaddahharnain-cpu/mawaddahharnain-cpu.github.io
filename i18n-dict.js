@@ -427,6 +427,50 @@ Sep || Sep || سبتمبر
 Oct || Okt || أكتوبر
 Nov || Nov || نوفمبر
 Dec || Dis || ديسمبر
+Add to bucketlist || Tambah ke senarai impian || أضف إلى قائمة الأمنيات
+New item || Item baharu || عنصر جديد
+New category || Kategori baharu || فئة جديدة
+Edit category || Sunting kategori || تعديل الفئة
+Edit item || Sunting item || تعديل العنصر
+Item || Item || العنصر
+No category || Tiada kategori || بدون فئة
+Estimated price (optional) || Anggaran harga (pilihan) || السعر التقديري (اختياري)
+Shop or store || Kedai || المتجر
+Price (RM) || Harga (RM) || السعر (RM)
+Link (optional) || Pautan (pilihan) || الرابط (اختياري)
+Delivery (optional) || Penghantaran (pilihan) || التوصيل (اختياري)
+Size (optional) || Saiz (pilihan) || المقاس (اختياري)
+Colour (optional) || Warna (pilihan) || اللون (اختياري)
+Note (optional) || Nota (pilihan) || ملاحظة (اختياري)
+Photo (optional) || Gambar (pilihan) || صورة (اختياري)
+Add photo || Tambah gambar || إضافة صورة
+Change photo || Tukar gambar || تغيير الصورة
+Pick || Pilih || اختر
+Picked || Dipilih || تم الاختيار
+Deciding || Sedang pilih || قيد الاختيار
+Idea || Idea || فكرة
+Bought || Dibeli || تم الشراء
+Mark as bought || Tandakan dibeli || تحديد كمشترى
+Not bought || Belum dibeli || لم يُشترَ
++ Add option || + Tambah pilihan || + إضافة خيار
+New option || Pilihan baharu || خيار جديد
+Edit option || Sunting pilihan || تعديل الخيار
+Edit || Sunting || تعديل
+Other wishes || Impian lain || أمنيات أخرى
+Tap to add shops || Tekan untuk tambah kedai || اضغط لإضافة المتاجر
+Pick one option first || Pilih satu dahulu || اختر خيارًا أولاً
+Marked as bought || Ditandakan dibeli || تم التحديد كمشترى
+Category added || Kategori ditambah || تمت إضافة الفئة
+Up to 8 options per item || Maksimum 8 pilihan setiap item || حتى 8 خيارات لكل عنصر
+Add a shop first || Masukkan kedai dahulu || أضف متجرًا أولاً
+Remove this category? || Padam kategori ini? || حذف هذه الفئة؟
+Future house || Rumah masa depan || منزل المستقبل
+Gadgets || Gajet || أجهزة
+Gifts || Hadiah || هدايا
+No shops yet. Add the places you are comparing. || Belum ada kedai. Tambah tempat yang anda banding. || لا توجد متاجر بعد. أضف الأماكن التي تقارن بينها.
+No wishes yet. Tap the + button to add a category or your first wish. || Belum ada impian. Tekan butang + untuk tambah kategori atau impian pertama. || لا توجد أمنيات بعد. اضغط زر + لإضافة فئة أو أول أمنية.
+No items yet || Belum ada item || لا توجد عناصر بعد
+Add to bucketlist || Tambah ke senarai impian || أضف إلى قائمة الأمنيات
 Quran 2:83 || Al-Quran 2:83 || القرآن 2:83
 Quran 2:152 || Al-Quran 2:152 || القرآن 2:152
 Quran 2:153 || Al-Quran 2:153 || القرآن 2:153
@@ -472,6 +516,6 @@ for (const line of RAW.split("\n")) {
 
 /* pieces inside longer lines, e.g. "Paid by Akmal", "3 days late" */
 export const PARTS = {
-  ms: [["days together","hari bersama"],["days until next period","hari lagi sebelum haid seterusnya"],["days late","hari lewat"],["days before they are due","hari sebelum tarikh akhir"],["days. You can fix it anytime by logging a start day.","hari. Anda boleh betulkan bila-bila masa dengan mencatat hari mula."],["Since","Sejak"],["Paid by","Dibayar oleh"],["Done by","Disiapkan oleh"],["to pay","untuk dibayar"],["bills left","bil berbaki"],["bill left","bil berbaki"],["days","hari"],["day","hari"],["weeks · Month","minggu · Bulan"],["days · Month","hari · Bulan"],["Month","Bulan"],["weeks","minggu"],["wishes ·","impian ·"],["Today,","Hari ini,"],["Due","Tarikh akhir"],["Bill ·","Bil ·"],["Overdue","Tertunggak"],["Unpaid","Belum dibayar"],["Paid","Dibayar"],["Past the due date by","Lepas tarikh akhir sebanyak"],["The next expected date moves forward by","Tarikh jangkaan seterusnya dialihkan sebanyak"],[", becomes day 1.",", menjadi hari pertama."],[" of her period"," haidnya"],["will be removed for both of you.","akan dipadam untuk kamu berdua."],["will be removed from your list for both of you.","akan dipadam daripada senarai untuk kamu berdua."],["will go back to unpaid.","akan kembali belum dibayar."],["will no longer be due from","tidak lagi perlu dibayar mulai"],["and its saved amount will be removed.","dan jumlah simpanannya akan dipadam."],["Past payments stay in your history.","Bayaran lepas kekal dalam sejarah anda."],["Delete","Padam"],["Remove","Buang"],["Last edited by","Disunting oleh"],["ingredients","bahan"],["ingredient","bahan"],["steps","langkah"],["step","langkah"],["link","pautan"]],
-  ar: [["days together","يوم معًا"],["days until next period","يومًا حتى الدورة القادمة"],["days late","يومًا تأخير"],["days before they are due","يومًا قبل الاستحقاق"],["Since","منذ"],["Paid by","دفعه"],["Done by","أنجزه"],["to pay","للدفع"],["bills left","فواتير متبقية"],["bill left","فاتورة متبقية"],["days","أيام"],["day","يوم"],["weeks · Month","أسبوع · شهر"],["days · Month","يوم · شهر"],["Month","شهر"],["weeks","أسابيع"],["wishes ·","أمنيات ·"],["Today,","اليوم،"],["Due","الاستحقاق"],["Bill ·","فاتورة ·"],["Overdue","متأخر"],["Unpaid","غير مدفوع"],["Paid","مدفوع"],["Past the due date by","تجاوز الاستحقاق بـ"],["will be removed for both of you.","ستُحذف لكليكما."],["will be removed from your list for both of you.","ستُحذف من القائمة لكليكما."],["will go back to unpaid.","ستعود إلى غير مدفوعة."],["and its saved amount will be removed.","وسيُحذف المبلغ المدخر."],["Past payments stay in your history.","تبقى الدفعات السابقة في السجل."],["Delete","حذف"],["Remove","إزالة"],["Last edited by","آخر تعديل بواسطة"],["ingredients","مكونات"],["ingredient","مكوّن"],["steps","خطوات"],["step","خطوة"],["link","رابط"]]
+  ms: [["days together","hari bersama"],["days until next period","hari lagi sebelum haid seterusnya"],["days late","hari lewat"],["days before they are due","hari sebelum tarikh akhir"],["days. You can fix it anytime by logging a start day.","hari. Anda boleh betulkan bila-bila masa dengan mencatat hari mula."],["Since","Sejak"],["Paid by","Dibayar oleh"],["Done by","Disiapkan oleh"],["to pay","untuk dibayar"],["bills left","bil berbaki"],["bill left","bil berbaki"],["days","hari"],["day","hari"],["weeks · Month","minggu · Bulan"],["days · Month","hari · Bulan"],["Month","Bulan"],["weeks","minggu"],["wishes ·","impian ·"],["Today,","Hari ini,"],["Due","Tarikh akhir"],["Bill ·","Bil ·"],["Overdue","Tertunggak"],["Unpaid","Belum dibayar"],["Paid","Dibayar"],["Past the due date by","Lepas tarikh akhir sebanyak"],["The next expected date moves forward by","Tarikh jangkaan seterusnya dialihkan sebanyak"],[", becomes day 1.",", menjadi hari pertama."],[" of her period"," haidnya"],["will be removed for both of you.","akan dipadam untuk kamu berdua."],["will be removed from your list for both of you.","akan dipadam daripada senarai untuk kamu berdua."],["will go back to unpaid.","akan kembali belum dibayar."],["will no longer be due from","tidak lagi perlu dibayar mulai"],["and its saved amount will be removed.","dan jumlah simpanannya akan dipadam."],["Past payments stay in your history.","Bayaran lepas kekal dalam sejarah anda."],["Delete","Padam"],["Remove","Buang"],["Last edited by","Disunting oleh"],["shops to compare","kedai untuk dibanding"],["Planned about","Dirancang kira-kira"],["bought","dibeli"],["Bought by","Dibeli oleh"],["Price checked","Harga disemak"],["Add item to","Tambah item ke"],["from","dari"],["items","item"],["item","item"],["picked","dipilih"],["deciding","sedang pilih"],["ingredients","bahan"],["ingredient","bahan"],["steps","langkah"],["step","langkah"],["link","pautan"]],
+  ar: [["days together","يوم معًا"],["days until next period","يومًا حتى الدورة القادمة"],["days late","يومًا تأخير"],["days before they are due","يومًا قبل الاستحقاق"],["Since","منذ"],["Paid by","دفعه"],["Done by","أنجزه"],["to pay","للدفع"],["bills left","فواتير متبقية"],["bill left","فاتورة متبقية"],["days","أيام"],["day","يوم"],["weeks · Month","أسبوع · شهر"],["days · Month","يوم · شهر"],["Month","شهر"],["weeks","أسابيع"],["wishes ·","أمنيات ·"],["Today,","اليوم،"],["Due","الاستحقاق"],["Bill ·","فاتورة ·"],["Overdue","متأخر"],["Unpaid","غير مدفوع"],["Paid","مدفوع"],["Past the due date by","تجاوز الاستحقاق بـ"],["will be removed for both of you.","ستُحذف لكليكما."],["will be removed from your list for both of you.","ستُحذف من القائمة لكليكما."],["will go back to unpaid.","ستعود إلى غير مدفوعة."],["and its saved amount will be removed.","وسيُحذف المبلغ المدخر."],["Past payments stay in your history.","تبقى الدفعات السابقة في السجل."],["Delete","حذف"],["Remove","إزالة"],["Last edited by","آخر تعديل بواسطة"],["shops to compare","متاجر للمقارنة"],["Planned about","مخطط حوالي"],["bought","تم شراؤه"],["Bought by","اشتراه"],["Price checked","تم فحص السعر"],["Add item to","أضف عنصرًا إلى"],["from","من"],["items","عناصر"],["picked","تم اختياره"],["deciding","قيد الاختيار"],["ingredients","مكونات"],["ingredient","مكوّن"],["steps","خطوات"],["step","خطوة"],["link","رابط"]]
 };
