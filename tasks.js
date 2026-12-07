@@ -132,7 +132,7 @@ async function remove(id) {
 function form(t) {
   const e = t || {};
   openSheet(`<h3>${t ? "Edit task" : "New task"}</h3>
-  ${field("Task", `<input class="in" id="f_t" maxlength="120" placeholder="What needs doing?" value="${esc(e.t || "")}">`)}
+  ${field("Task", `<input class="in" id="f_t" maxlength="120" value="${esc(e.t || "")}">`)}
   ${field("Note (optional)", `<textarea class="in ta" id="f_n" maxlength="300">${esc(e.note || "")}</textarea>`)}
   ${field("Assign to", chips("f_who", [["akmal", "Akmal"], ["mawa", "Mawa"]], e.who || myKey()))}
   ${field("Due date", `<input class="in" id="f_d" type="date" value="${esc(e.due || "")}">`)}
