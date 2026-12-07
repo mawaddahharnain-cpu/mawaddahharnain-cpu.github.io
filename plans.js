@@ -57,6 +57,7 @@ if (!document.getElementById("plans-css")) {
 .wn{display:flex;align-items:center;gap:8px;margin-bottom:6px}.wn b{font-size:14px}.wp{margin-top:12px}.wp .meta{margin-top:6px}
 .st{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--c);background:var(--card);padding:6px 12px;border-radius:999px;font-size:14px}.st svg{width:16px;height:16px}
 .wide .pw{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.hw .hr{display:flex;align-items:center;gap:12px;padding:12px 0 2px;margin-top:10px;border-top:1px solid var(--hl)}.hw .hr+.hr{margin-top:10px}.hw .av{width:38px;height:38px;font-size:15px}.hw .t{flex:1;min-width:0}.hw .t b{display:block;font-size:15px}.hw .t .meta{margin-top:2px}.hw .st{white-space:nowrap;font-size:13px;padding:5px 11px}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.duo>div{display:contents}.duo .card{margin:0;padding:14px;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
 .cal .dn{font-size:12px;color:var(--mu);padding:4px 0}
@@ -136,6 +137,10 @@ function todayCard(wide) {
     const s = statusOn(p, td), c = OC[p];
     return `<div class="wp"><div class="wn"><span class="av" data-p="${p}" style="background:${avBg(p, c)}">${pics[p] ? "" : p === "akmal" ? "A" : "M"}</span><b>${NAMES[p]}</b></div><span class="st" style="--c:${c}">${svg(SI[s ? s.status : ""] || "star")}${esc(s ? s.status : "Not set")}</span>${s ? (s.auto ? meta("Weekend") : wMeta(s)) : ""}</div>`;
   };
+  if (!wide) {
+    const row = (p) => { const s = statusOn(p, td), c = OC[p]; return `<div class="hr"><span class="av" data-p="${p}" style="background:${avBg(p, c)}">${pics[p] ? "" : p === "akmal" ? "A" : "M"}</span><div class="t"><b>${NAMES[p]}</b>${s ? (s.auto ? meta("Weekend") : wMeta(s)) : ""}</div><span class="st" style="--c:${c}">${svg(SI[s ? s.status : ""] || "star")}${esc(s ? s.status : "Not set")}</span></div>`; };
+    return `<div class="card hw"><div class="ch"><b>Work today</b><button class="ico" style="width:32px;height:32px" data-upd aria-label="Update work status">${svg("edit")}</button></div><div class="meta">${esc(dayLabel(td))}</div>${row("akmal")}${row("mawa")}</div>`;
+  }
   return `<div class="card ${wide ? "wide" : ""}"><div class="ch"><b>Work today</b><button class="ico" style="width:32px;height:32px" data-upd aria-label="Update work status">${svg("edit")}</button></div>${wide ? `<div class="meta">${esc(dayLabel(td))}</div>` : ""}<div class="pw">${blk("akmal")}${blk("mawa")}</div></div>`;
 }
 function mountWork(el) {
