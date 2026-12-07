@@ -12,7 +12,7 @@ const svg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const P = {
   note: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   cup: '<path d="M5 8h12v6a5 5 0 01-5 5h-2a5 5 0 01-5-5zM17 10h2a2 2 0 010 4h-2"/>', heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>',
-  cake: '<path d="M4 20h16v-6H4zM6 14v-3h12v3M12 11V8M12 5v1"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'
+  cake: '<path d="M4 20h16v-6H4zM6 14v-3h12v3M12 11V8M12 5v1"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'
 };
 const cms = (t) => (t && t.toMillis ? t.toMillis() : 1e15);
 
@@ -22,7 +22,10 @@ if (!document.getElementById("more-css")) {
 .mtap{cursor:pointer}.mhead{display:flex;align-items:center;gap:10px;margin:6px 0 14px}.mhead h1{margin:0}
 select.in{padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px}
 .thumb{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--cb)}.in.tall{height:170px;padding:12px 14px;line-height:1.4;resize:none}
-.pill.ok{background:var(--ok);border-color:var(--ok);color:#fff}`;
+.pill.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.rdet{padding:0 0 12px 56px;font-size:14px;line-height:1.5}.rlink{display:inline-flex;align-items:center;gap:6px;background:var(--tint);color:var(--ac);padding:5px 11px;border-radius:999px;font-size:13px;text-decoration:none;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rlink svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}.rh{font-size:12px;color:var(--mu);margin:14px 0 6px;letter-spacing:.04em}.ring{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}.ring div{display:flex;gap:8px;align-items:center}.ring i{width:6px;height:6px;border-radius:50%;background:var(--ac);flex:none}
+.rst{display:flex;gap:10px;margin-bottom:8px}.rst b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:600}.chev{margin-left:auto;color:var(--mu);transition:transform .2s}.chev.up{transform:rotate(180deg)}`;
   document.head.appendChild(s);
 }
 
@@ -89,16 +92,27 @@ function bucketForm(b) {
     else addDoc(bcol, { title, done: false, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Wish added")).catch(fail);
   };
 }
+const openR = new Set();
+const CH = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const lines = (t) => String(t || "").split("\n").map((x) => x.trim()).filter(Boolean);
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } };
 function recipesHtml() {
   const L = recipes.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-  return head("Recipes") + (L.length ? `<div class="card">${L.map((r) => `<div class="swc" data-id="${esc(r.id)}"><div class="row mtap" data-open><div class="ico">${svg(P.cup)}</div><div class="t"><b>${esc(r.name)}</b>${meta((r.ingredients || "").split("\n")[0].slice(0, 50))}</div></div></div>`).join("")}<div class="hint">Tap to open · Swipe left to remove</div></div>` : '<div class="card"><p class="muted">No recipes yet. Tap the + button to save one.</p></div>');
+  const card = (r) => {
+    const ing = lines(r.ingredients), st = lines(r.steps), open = openR.has(r.id);
+    const sum = [ing.length ? ing.length + (ing.length > 1 ? " ingredients" : " ingredient") : "", st.length ? st.length + (st.length > 1 ? " steps" : " step") : "", r.link && !open ? "link" : ""].filter(Boolean).join(" · ");
+    const det = open ? `<div class="rdet">${r.link ? `<a class="rlink" href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${svg(P.link || "")}${esc(hostOf(r.link))}</a>` : ""}${ing.length ? `<div class="rh">Ingredients</div><div class="ring">${ing.map((x) => `<div><i></i>${esc(x)}</div>`).join("")}</div>` : ""}${st.length ? `<div class="rh">Steps</div>${st.map((x, i) => `<div class="rst"><b>${i + 1}</b><span>${esc(x)}</span></div>`).join("")}` : ""}${!ing.length && !st.length && !r.link ? '<div class="muted">Double tap to add ingredients and steps.</div>' : ""}</div>` : "";
+    return `<div class="swc" data-id="${esc(r.id)}"><div class="row mtap" data-open><div class="ico">${svg(P.cup)}</div><div class="t"><b>${esc(r.name)}</b>${meta(sum)}</div>${CH.replace('class="chev"', 'class="chev' + (open ? " up" : "") + '"')}</div>${det}</div>`;
+  };
+  return head("Recipes") + (L.length ? `<div class="card">${L.map(card).join("")}<div class="hint">Tap to open · Double tap to edit · Swipe left to remove</div></div>` : '<div class="card"><p class="muted">No recipes yet. Tap the + button to save one.</p></div>');
 }
 function recipeForm(r) {
   const e = r || {};
-  openSheet(`<h3>${r ? "Recipe" : "New recipe"}</h3>${field("Name", `<input class="in" id="r_n" maxlength="80" value="${esc(e.name || "")}">`)}${field("Ingredients", `<textarea class="in tall" id="r_i" maxlength="2000" style="height:120px">${esc(e.ingredients || "")}</textarea>`)}${field("Steps", `<textarea class="in tall" id="r_s" maxlength="3000">${esc(e.steps || "")}</textarea>`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="r_save">Save</button></div>`);
+  openSheet(`<h3>${r ? "Recipe" : "New recipe"}</h3>${field("Name", `<input class="in" id="r_n" maxlength="80" value="${esc(e.name || "")}">`)}${field("Ingredients", `<textarea class="in tall" id="r_i" maxlength="2000" style="height:120px">${esc(e.ingredients || "")}</textarea>`)}${field("Steps", `<textarea class="in tall" id="r_s" maxlength="3000">${esc(e.steps || "")}</textarea>`)}${field("Reference link (optional)", `<input class="in" id="r_l" type="url" inputmode="url" maxlength="400" placeholder="Paste a YouTube, TikTok or blog link" value="${esc(e.link || "")}">`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="r_save">Save</button></div>`);
   $("r_save").onclick = () => {
     const name = $("r_n").value.trim(); if (!name) { toast("Add a name first"); return; }
-    const data = { name, ingredients: $("r_i").value.trim(), steps: $("r_s").value.trim() };
+    let link = $("r_l").value.trim(); if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
+    const data = { name, ingredients: $("r_i").value.trim(), steps: $("r_s").value.trim(), link };
     closeSheet();
     if (r) updateDoc(doc(db, "recipes", r.id), data).then(() => toast("Recipe saved")).catch(fail);
     else addDoc(rcol, { ...data, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Recipe saved")).catch(fail);
@@ -160,7 +174,7 @@ function render(view) {
     }
     if (t.closest("button")) return;
     if (sub === "Notes" && t.closest("[data-open]")) { const n = notes.find((x) => x.id === id); if (n) noteForm(n); }
-    if (sub === "Recipes" && t.closest("[data-open]")) { const r = recipes.find((x) => x.id === id); if (r) recipeForm(r); }
+    if (sub === "Recipes" && t.closest("[data-open]")) { if (openR.has(id)) openR.delete(id); else openR.add(id); draw(root); }
   });
   root.addEventListener("change", (e) => { const ls = e.target.closest("[data-langsel]"); if (ls) { setLang(ls.value); return; } const s = e.target.closest("[data-lead]"); if (s) setDoc(doc(db, "settings", "app"), { lead: Number(s.value) }, { merge: true }).then(() => toast("Reminder saved")).catch(fail); });
   gestures(root, {
@@ -169,7 +183,7 @@ function render(view) {
       const it = map[1].find((x) => x.id === id); if (!it) return;
       if (await confirmBox({ title: map[3], msg: `“${it[map[2]] || "Untitled"}” will be removed for both of you.` })) deleteDoc(doc(db, map[0], id)).then(() => toast("Removed")).catch(fail);
     },
-    edit: (id) => { if (sub === "Bucketlist") { const b = bucket.find((x) => x.id === id); if (b) bucketForm(b); } }
+    edit: (id) => { if (sub === "Bucketlist") { const b = bucket.find((x) => x.id === id); if (b) bucketForm(b); } else if (sub === "Recipes") { const r = recipes.find((x) => x.id === id); if (r) recipeForm(r); } }
   });
   return () => offs.forEach((f) => f && f());
 }
