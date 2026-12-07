@@ -50,3 +50,17 @@ export function pickPhoto(docId) {
   };
   el.click();
 }
+
+/* pick a photo and give back a small picture as text (for items); null if nothing was chosen */
+export function choosePhoto(max = 240) {
+  return new Promise((resolve) => {
+    const el = input();
+    el.value = "";
+    el.onchange = async () => {
+      const f = el.files && el.files[0];
+      if (!f) { resolve(null); return; }
+      try { resolve(await compress(f, max)); } catch (e) { toast("Could not read that photo. Try another one."); resolve(null); }
+    };
+    el.click();
+  });
+}
