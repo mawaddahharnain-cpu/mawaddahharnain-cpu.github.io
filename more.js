@@ -1,18 +1,18 @@
-import { pickPhoto } from "./photo.js";
+import { pickPhoto, choosePhoto } from "./photo.js";
 import { LANGS, getLang, setLang } from "./i18n.js";
 import { pushState, enablePush, disablePush } from "./push.js";
 import { collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { auth, db, PEOPLE, myKey, $, esc, meta, icon, today, iso, parse, dayLabel, openSheet, closeSheet, confirmBox, toast, gestures, field, getTheme, setTheme } from "./core.js";
+import { auth, db, PEOPLE, myKey, $, esc, meta, icon, today, iso, parse, dayLabel, openSheet, closeSheet, confirmBox, toast, gestures, field, chips, chipValue, getTheme, setTheme } from "./core.js";
 
-const ncol = collection(db, "notes"), bcol = collection(db, "bucket"), rcol = collection(db, "recipes"), ecol = collection(db, "events");
-let sub = "", lead = 3, notes = [], bucket = [], recipes = [], events = [], photos = { akmal: "", mawa: "" };
+const ncol = collection(db, "notes"), bcol = collection(db, "bucket"), rcol = collection(db, "recipes"), ccol = collection(db, "bucketCats"), ecol = collection(db, "events");
+let sub = "", lead = 3, notes = [], bucket = [], bcats = [], recipes = [], events = [], photos = { akmal: "", mawa: "" };
 const fail = () => toast("Could not save. Check your connection.");
 const svg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const P = {
   note: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   cup: '<path d="M5 8h12v6a5 5 0 01-5 5h-2a5 5 0 01-5-5zM17 10h2a2 2 0 010 4h-2"/>', heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>',
-  cake: '<path d="M4 20h16v-6H4zM6 14v-3h12v3M12 11V8M12 5v1"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'
+  cake: '<path d="M4 20h16v-6H4zM6 14v-3h12v3M12 11V8M12 5v1"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>', house: '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>', plane: '<path d="M3 12l18-8-5 16-4-7zM12 13l9-9"/>', laptop: '<path d="M5 6h14v9H5zM3 18h18"/>', gift: '<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-4 0M12 7c2-4 6-3 4 0"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'
 };
 const cms = (t) => (t && t.toMillis ? t.toMillis() : 1e15);
 
@@ -23,6 +23,10 @@ if (!document.getElementById("more-css")) {
 select.in{padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px}
 .thumb{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--cb)}.in.tall{height:170px;padding:12px 14px;line-height:1.4;resize:none}
 .pill.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.bcat{padding-bottom:6px}.bbar{height:6px;border-radius:3px;background:var(--hl);overflow:hidden;margin:10px 0 4px}.bbar i{display:block;height:100%;background:var(--ac)}
+.bp{font-size:13px;font-weight:600;white-space:nowrap;margin-right:6px}.bchip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}.bchip.dec{background:#fdeccf;color:#7a4a05}.bchip.pk{background:var(--tint);color:var(--ac)}.bchip.bt{background:#dff3e8;color:#1f7a55}.bchip.no{background:var(--hl);color:var(--mu)}
+.bopt{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--hl)}.bph{flex:none;width:52px;height:52px;border-radius:10px;background:var(--tint);color:var(--ac);display:grid;place-items:center;overflow:hidden}.bph img{width:100%;height:100%;object-fit:cover}.bph svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.badd{width:100%;margin:8px 0 4px;padding:10px;border:1px dashed var(--hl);border-radius:12px;background:none;color:var(--mu);font:inherit}
 .rdet{padding:0 0 12px 56px;font-size:14px;line-height:1.5}.rlink{display:inline-flex;align-items:center;gap:6px;background:var(--tint);color:var(--ac);padding:5px 11px;border-radius:999px;font-size:13px;text-decoration:none;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .rlink svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}.rh{font-size:12px;color:var(--mu);margin:14px 0 6px;letter-spacing:.04em}.ring{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}.ring div{display:flex;gap:8px;align-items:center}.ring i{width:6px;height:6px;border-radius:50%;background:var(--ac);flex:none}
 .rst{display:flex;gap:10px;margin-bottom:8px}.rst b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:600}.chev{margin-left:auto;color:var(--mu);transition:transform .2s}.chev.up{transform:rotate(180deg)}`;
@@ -32,7 +36,7 @@ select.in{padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xml
 async function backup() {
   try {
     const out = {};
-    for (const c of ["tasks", "bills", "payments", "spending", "savings", "work", "events", "activities", "notes", "bucket", "recipes"]) { const s = await getDocs(collection(db, c)); out[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); }
+    for (const c of ["tasks", "bills", "payments", "spending", "savings", "work", "events", "activities", "notes", "bucket", "bucketCats", "recipes"]) { const s = await getDocs(collection(db, c)); out[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); }
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
     a.download = "kita-planner-backup-" + today() + ".json"; document.body.appendChild(a); a.click(); a.remove(); toast("Backup saved");
   } catch (e) { toast("Could not make the backup"); }
@@ -86,11 +90,112 @@ function noteForm(n) {
     else addDoc(ncol, { title, body, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Note saved")).catch(fail);
   };
 }
+/* ---- bucketlist: categories, items, shop options ---- */
+const closedC = new Set();
+let itemTimer = 0;
+const CATI = { house: "Future house", plane: "Travel", laptop: "Gadgets", gift: "Gifts", star: "Other" };
+const money = (n) => "RM " + Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
+const uid = () => Math.random().toString(36).slice(2, 9);
+const dshort = (iso) => { try { return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }); } catch (e) { return ""; } };
+const isItem = (b) => b.kind === "item";
+const optP = (o) => Number(o && o.price) || 0;
+function info(b) {
+  const opts = b.opts || [], pk = opts.find((o) => o.id === b.pick), pr = opts.map(optP).filter((x) => x > 0), low = pr.length ? Math.min(...pr) : 0;
+  const st = b.done ? "bought" : pk ? "picked" : opts.length > 1 ? "deciding" : "idea";
+  const val = b.done ? (b.boughtPrice != null ? Number(b.boughtPrice) : pk ? optP(pk) : Number(b.price) || 0) : pk ? optP(pk) : low || Number(b.price) || 0;
+  const photo = (pk && pk.photo) || (opts.find((o) => o.photo) || {}).photo || b.photo || "";
+  const sub = st === "bought" ? (PEOPLE[b.doneBy] ? "Bought by " + PEOPLE[b.doneBy].name : "Bought") : st === "picked" ? pk.shop || "Picked" : st === "deciding" ? opts.length + " shops to compare" + (low ? " · from " + money(low) : "") : opts.length === 1 ? opts[0].shop || "1 option" : "Tap to add shops";
+  return { opts, pk, st, val, photo, sub, low };
+}
+const CHIP = { bought: ["bt", "Bought"], picked: ["pk", "Picked"], deciding: ["dec", "Deciding"], idea: ["no", "Idea"] };
+function itemRow(b, ic) {
+  const i = info(b), c = CHIP[i.st];
+  const th = i.photo ? `<img class="thumb" style="border-radius:8px" alt="" src="${i.photo}">` : `<div class="ico" style="width:36px;height:36px">${svg(P[ic] || P.star)}</div>`;
+  return `<div class="swc" data-id="${esc(b.id)}"><div class="row mtap" data-item>${th}<div class="t"><b style="${i.st === "bought" ? "text-decoration:line-through;opacity:.7" : ""}">${esc(b.title)}</b>${meta(i.sub)}</div>${i.val ? `<span class="bp">${i.st === "deciding" ? "from " : i.st === "idea" ? "~" : ""}${money(i.val)}</span>` : ""}<span class="bchip ${c[0]}">${c[1]}</span></div></div>`;
+}
 function bucketHtml() {
-  const row = (b) => `<div class="swc" data-id="${esc(b.id)}"><div class="row ${b.done ? "done-t" : ""}"><button class="chk ${b.done ? "done" : ""}" data-tick aria-label="Done">${icon("tick")}</button><div class="t"><b>${esc(b.title)}</b>${b.done && PEOPLE[b.doneBy] ? meta("Done by " + PEOPLE[b.doneBy].name) : ""}</div></div></div>`;
-  const open = bucket.filter((b) => !b.done).sort((a, b) => cms(a.createdAt) - cms(b.createdAt)), done = bucket.filter((b) => b.done).sort((a, b) => cms(b.doneAt) - cms(a.doneAt));
-  if (!bucket.length) return head("Bucketlist") + '<div class="card"><p class="muted">No wishes yet. Tap the + button to add your first one.</p></div>';
-  return head("Bucketlist") + (open.length ? `<div class="card">${open.map(row).join("")}</div>` : "") + (done.length ? `<h2>Done</h2><div class="card">${done.map(row).join("")}</div>` : "") + '<div class="hint">Swipe left to remove · Double tap to edit</div>';
+  const items = bucket.filter(isItem), legacy = bucket.filter((b) => !isItem(b));
+  const byCreated = (a, b) => cms(a.createdAt) - cms(b.createdAt);
+  const cats = bcats.slice().sort(byCreated);
+  if (!bucket.length && !cats.length) return head("Bucketlist") + '<div class="card"><p class="muted">No wishes yet. Tap the + button to add a category or your first wish.</p></div>';
+  const catCard = (c) => {
+    const L = items.filter((b) => b.cat === c.id).sort(byCreated), open = !closedC.has(c.id);
+    const bt = L.filter((b) => b.done), pk = L.filter((b) => !b.done && info(b).pk), dc = L.length - bt.length - pk.length;
+    const plan = L.filter((b) => !b.done).reduce((s, b) => s + info(b).val, 0), spent = bt.reduce((s, b) => s + info(b).val, 0);
+    const sum = L.length ? [L.length + (L.length > 1 ? " items" : " item"), bt.length ? bt.length + " bought" : "", pk.length ? pk.length + " picked" : "", dc ? dc + " deciding" : ""].filter(Boolean).join(" · ") : "No items yet";
+    return `<div class="card bcat"><div class="swc" data-id="cat:${esc(c.id)}"><div class="row mtap" data-cat><div class="ico">${svg(P[c.icon] || P.star)}</div><div class="t"><b>${esc(c.name)}</b>${meta(sum)}</div>${CH.replace('class="chev"', 'class="chev' + (open ? " up" : "") + '"')}</div></div>${open ? `${L.length ? `<div class="bbar"><i style="width:${Math.round((bt.length / L.length) * 100)}%"></i></div><div class="meta" style="margin-bottom:4px">${plan ? "Planned about " + money(plan) : ""}${plan && spent ? " · " : ""}${spent ? "bought " + money(spent) : ""}</div>` : ""}${L.map((b) => itemRow(b, c.icon)).join("")}<div class="row mtap" data-additem="${esc(c.id)}"><div class="ico" style="width:36px;height:36px">${icon("plus")}</div><div class="t"><span class="muted">Add item to ${esc(c.name)}</span></div></div>` : ""}</div>`;
+  };
+  const other = items.filter((b) => !b.cat || !cats.some((c) => c.id === b.cat));
+  const legOpen = legacy.filter((b) => !b.done).sort(byCreated), legDone = legacy.filter((b) => b.done).sort((a, b) => cms(b.doneAt) - cms(a.doneAt));
+  const lrow = (b) => `<div class="swc" data-id="${esc(b.id)}"><div class="row ${b.done ? "done-t" : ""}"><button class="chk ${b.done ? "done" : ""}" data-tick aria-label="Done">${icon("tick")}</button><div class="t"><b>${esc(b.title)}</b>${b.done && PEOPLE[b.doneBy] ? meta("Done by " + PEOPLE[b.doneBy].name) : ""}</div></div></div>`;
+  const oth = other.length || legOpen.length ? `<h2>Other wishes</h2><div class="card">${other.map((b) => itemRow(b, "star")).join("")}${legOpen.map(lrow).join("")}</div>` : "";
+  const dn = legDone.length ? `<h2>Done</h2><div class="card">${legDone.map(lrow).join("")}</div>` : "";
+  return head("Bucketlist") + cats.map(catCard).join("") + oth + dn + '<div class="hint">Tap to open · Double tap to edit · Swipe left to remove</div>';
+}
+function addChooser() {
+  openSheet(`<h3>Add to bucketlist</h3><div class="acts" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="a_i">New item</button><button class="btn ghost" id="a_c">New category</button><button class="btn ghost" data-close>Cancel</button></div>`);
+  $("a_i").onclick = () => itemForm(null, "");
+  $("a_c").onclick = () => catForm(null);
+}
+function catForm(c) {
+  openSheet(`<h3>${c ? "Edit category" : "New category"}</h3>${field("Name", `<input class="in" id="c_n" maxlength="60" placeholder="Like Future house" value="${esc(c ? c.name : "")}">`)}${field("Icon", chips("c_i", Object.entries(CATI), c ? c.icon : "house"))}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="c_s">Save</button></div>`);
+  $("c_s").onclick = () => {
+    const name = $("c_n").value.trim(); if (!name) { toast("Add a name first"); return; }
+    const data = { name, icon: chipValue("c_i") || "house" };
+    closeSheet();
+    if (c) updateDoc(doc(db, "bucketCats", c.id), data).then(() => toast("Saved")).catch(fail);
+    else addDoc(ccol, { ...data, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Category added")).catch(fail);
+  };
+}
+function itemForm(b, cat) {
+  const e = b || {}, sel = b ? b.cat || "" : cat || "";
+  openSheet(`<h3>${b ? "Edit item" : "New item"}</h3>${field("Item", `<input class="in" id="i_t" maxlength="120" placeholder="Like Bed frame" value="${esc(e.title || "")}">`)}${field("Category", `<select class="in" id="i_c"><option value="">No category</option>${bcats.map((c) => `<option value="${esc(c.id)}" ${c.id === sel ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>`)}${field("Estimated price (optional)", `<input class="in" id="i_p" type="number" inputmode="decimal" min="0" placeholder="RM" value="${e.price != null && e.price !== "" ? esc(e.price) : ""}">`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="i_s">Save</button></div>`);
+  $("i_s").onclick = () => {
+    const title = $("i_t").value.trim(); if (!title) { toast("Add a name first"); return; }
+    const p = $("i_p").value.trim(), data = { title, cat: $("i_c").value || null, price: p === "" ? null : Number(p) };
+    closeSheet();
+    if (b) updateDoc(doc(db, "bucket", b.id), data).then(() => toast("Wish updated")).catch(fail);
+    else addDoc(bcol, { ...data, kind: "item", opts: [], pick: null, done: false, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Wish added")).catch(fail);
+  };
+}
+function itemSheet(b) {
+  const i = info(b), c = CHIP[i.st];
+  const rows = i.opts.map((o) => {
+    const det = [o.delivery && "Delivery " + o.delivery, o.size, o.colour].filter(Boolean).map(esc).join(" · ");
+    return `<div class="bopt" data-o="${esc(o.id)}"><div class="bph" data-pic>${o.photo ? `<img alt="" src="${o.photo}">` : svg(P.cam)}</div><div class="t" style="flex:1;min-width:0"><b>${esc(o.shop || "Option")}</b>${det ? `<div class="meta">${det}</div>` : ""}${o.checked ? `<div class="meta">Price checked ${esc(dshort(o.checked))}</div>` : ""}${o.link ? `<a class="rlink" style="margin-top:4px" href="${esc(o.link)}" target="_blank" rel="noopener noreferrer">${svg(P.link)}${esc(hostOf(o.link))}</a>` : ""}${o.note ? `<div class="meta">${esc(o.note)}</div>` : ""}</div><div style="text-align:right;flex:none"><div class="bp">${optP(o) ? "~" + money(optP(o)) : "No price"}</div>${b.done ? "" : `<button class="pill ${b.pick === o.id ? "on" : ""}" data-pick>${b.pick === o.id ? "Picked" : "Pick"}</button>`}<div style="margin-top:4px"><button class="pill" data-oedit aria-label="Edit option">Edit</button></div></div></div>`;
+  }).join("");
+  openSheet(`<h3>${esc(b.title)}</h3><div class="meta" style="margin:-4px 0 8px"><span class="bchip ${c[0]}">${c[1]}</span>${i.val ? " about " + money(i.val) : ""}</div>${rows || '<p class="muted">No shops yet. Add the places you are comparing.</p>'}<button class="badd" id="o_add">+ Add option</button><div class="acts"><button class="btn ghost" data-close>Close</button><button class="btn" id="o_buy">${b.done ? "Not bought" : "Mark as bought"}</button></div>`);
+  const sh = $("sheet"), save = (patch) => { const nb = { ...b, ...patch }; updateDoc(doc(db, "bucket", b.id), patch).catch(fail); itemSheet(nb); };
+  $("o_add").onclick = () => optForm(b, null);
+  $("o_buy").onclick = () => {
+    if (b.done) { save({ done: false, doneBy: null, doneAt: null, boughtPrice: null }); return; }
+    if (i.opts.length > 1 && !i.pk) { toast("Pick one option first"); return; }
+    closeSheet(); updateDoc(doc(db, "bucket", b.id), { done: true, doneBy: myKey(), doneAt: serverTimestamp(), boughtPrice: i.pk ? optP(i.pk) : Number(b.price) || 0 }).then(() => toast("Marked as bought")).catch(fail);
+  };
+  sh.querySelectorAll(".bopt").forEach((r) => {
+    const id = r.dataset.o, o = i.opts.find((x) => x.id === id);
+    r.querySelector("[data-oedit]").onclick = () => optForm(b, o);
+    const pk = r.querySelector("[data-pick]"); if (pk) pk.onclick = () => save({ pick: b.pick === id ? null : id });
+    r.querySelector("[data-pic]").onclick = () => { if (o.photo) { openSheet(`<img alt="" src="${o.photo}" style="width:100%;border-radius:14px"><div class="acts"><button class="btn ghost" id="o_back">Back</button></div>`); $("o_back").onclick = () => itemSheet(b); } };
+  });
+}
+function optForm(b, o) {
+  const e = o || {}; let photo = e.photo || "";
+  const tf = (id, label, v, ph, extra) => field(label, `<input class="in" id="${id}" maxlength="200" ${extra || ""} placeholder="${ph || ""}" value="${esc(v || "")}">`);
+  openSheet(`<h3>${o ? "Edit option" : "New option"}</h3>${tf("o_s", "Shop or store", e.shop, "Like IKEA")}${tf("o_p", "Price (RM)", e.price, "", 'type="number" inputmode="decimal" min="0"')}${tf("o_l", "Link (optional)", e.link, "Paste the product link", 'type="url" inputmode="url"')}${tf("o_d", "Delivery (optional)", e.delivery, "Free, RM 80, collect")}${tf("o_z", "Size (optional)", e.size, "")}${tf("o_c", "Colour (optional)", e.colour, "")}${tf("o_n", "Note (optional)", e.note, "")}${field("Photo (optional)", `<div class="row" style="gap:10px"><div class="bph" id="o_ph" style="width:64px;height:64px">${photo ? `<img alt="" src="${photo}">` : svg(P.cam)}</div><button class="pill" id="o_pb">${photo ? "Change photo" : "Add photo"}</button>${photo ? '<button class="pill" id="o_px">Remove</button>' : ""}</div>`)}<div class="acts"><button class="btn ghost" id="o_x">Cancel</button><button class="btn" id="o_ok">Save</button></div>`);
+  $("o_x").onclick = () => itemSheet(b);
+  $("o_pb").onclick = async () => { const d = await choosePhoto(240); if (d) { photo = d; $("o_ph").innerHTML = `<img alt="" src="${d}">`; $("o_pb").textContent = "Change photo"; } };
+  const px = $("o_px"); if (px) px.onclick = () => { photo = ""; $("o_ph").innerHTML = svg(P.cam); px.remove(); $("o_pb").textContent = "Add photo"; };
+  $("o_ok").onclick = () => {
+    const shop = $("o_s").value.trim(); if (!shop) { toast("Add a shop first"); return; }
+    let link = $("o_l").value.trim(); if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
+    const price = $("o_p").value.trim() === "" ? "" : Number($("o_p").value);
+    const op = { id: e.id || uid(), shop, price, link, delivery: $("o_d").value.trim(), size: $("o_z").value.trim(), colour: $("o_c").value.trim(), note: $("o_n").value.trim(), photo, checked: !o || String(e.price) !== String(price) ? today() : e.checked || today() };
+    const opts = (b.opts || []).filter((x) => x.id !== op.id); const idx = (b.opts || []).findIndex((x) => x.id === op.id);
+    if (idx >= 0) opts.splice(idx, 0, op); else opts.push(op);
+    if (opts.length > 8) { toast("Up to 8 options per item"); return; }
+    const nb = { ...b, opts }; updateDoc(doc(db, "bucket", b.id), { opts }).catch(fail); itemSheet(nb);
+  };
 }
 function bucketForm(b) {
   openSheet(`<h3>${b ? "Edit wish" : "New wish"}</h3>${field("Wish", `<input class="in" id="b_t" maxlength="120" placeholder="Something we want to do together" value="${esc(b ? b.title : "")}">`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="b_s">Save</button></div>`);
@@ -135,7 +240,7 @@ function specialHtml() {
 
 /* ---- the tab ---- */
 const SUBS = { Notes: notesHtml, Bucketlist: bucketHtml, Recipes: recipesHtml, "Special days": specialHtml };
-const fabRun = () => (sub === "Notes" ? noteForm() : sub === "Bucketlist" ? bucketForm() : sub === "Recipes" ? recipeForm() : null);
+const fabRun = () => (sub === "Notes" ? noteForm() : sub === "Bucketlist" ? addChooser() : sub === "Recipes" ? recipeForm() : null);
 const hasFab = () => sub === "Notes" || sub === "Bucketlist" || sub === "Recipes";
 function draw(root) {
   root.innerHTML = sub ? SUBS[sub]() : mainHtml();
@@ -157,6 +262,7 @@ function render(view) {
   const offs = [
     onSnapshot(ncol, (s) => { notes = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
     onSnapshot(bcol, (s) => { bucket = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
+    onSnapshot(ccol, (s) => { bcats = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (sub === "Bucketlist") redraw(); }, () => {}),
     onSnapshot(rcol, (s) => { recipes = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => {}),
     onSnapshot(ecol, (s) => { events = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (sub === "Special days") redraw(); }, () => {}),
     onSnapshot(doc(db, "settings", "app"), (s) => { lead = (s.exists() && s.data().lead) || 3; if (!sub && !document.activeElement.matches("select")) redraw(); }, () => {}),
@@ -175,6 +281,12 @@ function render(view) {
     if (t.closest("[data-backup]")) { backup(); return; }
     if (t.closest("[data-out]")) { signOut(auth); return; }
     const dy = t.closest("[data-day]"); if (dy) { window.dispatchEvent(new CustomEvent("nav", { detail: { tab: "plans", seg: "Calendar", day: dy.dataset.day } })); return; }
+    if (sub === "Bucketlist") {
+      const ad = t.closest("[data-additem]"); if (ad) { itemForm(null, ad.dataset.additem); return; }
+      const ct = t.closest("[data-cat]"), it = t.closest("[data-item]"), sw = t.closest("[data-id]");
+      if (ct && sw) { const cid = sw.dataset.id.slice(4); if (closedC.has(cid)) closedC.delete(cid); else closedC.add(cid); draw(root); return; }
+      if (it && sw) { const bid = sw.dataset.id; clearTimeout(itemTimer); itemTimer = setTimeout(() => { const b = bucket.find((x) => x.id === bid); if (b) itemSheet(b); }, 300); return; }
+    }
     const row = t.closest("[data-id]"); if (!row) return;
     const id = row.dataset.id;
     if (sub === "Bucketlist" && t.closest("[data-tick]")) {
@@ -188,11 +300,19 @@ function render(view) {
   root.addEventListener("change", (e) => { const ls = e.target.closest("[data-langsel]"); if (ls) { setLang(ls.value); return; } const s = e.target.closest("[data-lead]"); if (s) setDoc(doc(db, "settings", "app"), { lead: Number(s.value) }, { merge: true }).then(() => toast("Reminder saved")).catch(fail); });
   gestures(root, {
     del: async (id) => {
+      if (sub === "Bucketlist" && id.startsWith("cat:")) {
+        const cid = id.slice(4), c = bcats.find((x) => x.id === cid); if (!c) return;
+        if (await confirmBox({ title: "Remove this category?", msg: `“${c.name}” will be removed. Its items stay in Other wishes.` })) {
+          bucket.filter((b) => b.cat === cid).forEach((b) => updateDoc(doc(db, "bucket", b.id), { cat: null }).catch(() => {}));
+          deleteDoc(doc(db, "bucketCats", cid)).then(() => toast("Removed")).catch(fail);
+        }
+        return;
+      }
       const map = { Notes: ["notes", notes, "title", "Remove this note?"], Bucketlist: ["bucket", bucket, "title", "Remove this wish?"], Recipes: ["recipes", recipes, "name", "Remove this recipe?"] }[sub]; if (!map) return;
       const it = map[1].find((x) => x.id === id); if (!it) return;
       if (await confirmBox({ title: map[3], msg: `“${it[map[2]] || "Untitled"}” will be removed for both of you.` })) deleteDoc(doc(db, map[0], id)).then(() => toast("Removed")).catch(fail);
     },
-    edit: (id) => { if (sub === "Bucketlist") { const b = bucket.find((x) => x.id === id); if (b) bucketForm(b); } else if (sub === "Notes") { const n = notes.find((x) => x.id === id); if (n) noteForm(n); } else if (sub === "Recipes") { const r = recipes.find((x) => x.id === id); if (r) recipeForm(r); } }
+    edit: (id) => { clearTimeout(itemTimer); if (sub === "Bucketlist") { if (id.startsWith("cat:")) { const c = bcats.find((x) => x.id === id.slice(4)); if (c) catForm(c); return; } const b = bucket.find((x) => x.id === id); if (b) { if (isItem(b)) itemForm(b, ""); else bucketForm(b); } } else if (sub === "Notes") { const n = notes.find((x) => x.id === id); if (n) noteForm(n); } else if (sub === "Recipes") { const r = recipes.find((x) => x.id === id); if (r) recipeForm(r); } }
   });
   return () => offs.forEach((f) => f && f());
 }
