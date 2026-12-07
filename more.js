@@ -1,3 +1,6 @@
+import { pickPhoto } from "./photo.js";
+import { LANGS, getLang, setLang } from "./i18n.js";
+import { pushState, enablePush, disablePush } from "./push.js";
 import { collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { auth, db, PEOPLE, myKey, $, esc, meta, icon, today, iso, parse, dayLabel, openSheet, closeSheet, confirmBox, toast, gestures, field, getTheme, setTheme } from "./core.js";
@@ -23,19 +26,6 @@ select.in{padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xml
   document.head.appendChild(s);
 }
 
-function compress(file, max) {
-  return new Promise((res, rej) => {
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { const s = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = max; c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, max, max); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.82)); };
-    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("bad image")); };
-    img.src = url;
-  });
-}
-function pickPhoto(docId) {
-  const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/*";
-  fi.onchange = async () => { const f = fi.files[0]; if (!f) return; try { const data = await compress(f, 480); await setDoc(doc(db, "photos", docId), { data, by: myKey(), at: serverTimestamp() }); toast("Photo saved"); } catch (e) { fail(); } };
-  fi.click();
-}
 async function backup() {
   try {
     const out = {};
@@ -54,6 +44,8 @@ function mainHtml() {
   <h2>Settings</h2><div class="card">
   <div class="mrow"><div class="t"><b>Signed in with Google</b><div class="meta">${esc(email)}</div></div></div>
   <div class="mrow"><div class="t"><b>Theme</b></div>${[["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => `<button class="pill ${th === v ? "on" : ""}" data-theme="${v}">${l}</button>`).join("")}</div>
+  <div class="mrow"><div class="t"><b>Language</b></div>${LANGS.map(([v, l]) => `<button class="pill ${getLang() === v ? "on" : ""}" data-lang="${v}" data-nt>${l}</button>`).join("")}</div>
+  <div class="mrow"><div class="t"><b>Push notifications</b><div class="meta" data-pmeta>Reminders and nudges on this phone</div></div><button class="pill" data-push>Turn on</button></div>
   <div class="mrow"><div class="t"><b>Remind me before bills</b></div><select class="in" style="width:120px" data-lead>${[1, 3, 7].map((n) => `<option value="${n}" ${lead === n ? "selected" : ""}>${n} day${n > 1 ? "s" : ""}</option>`).join("")}</select></div>
   <div class="mrow"><div class="ico">${svg(P.cam)}</div><div class="t"><b>Profile pictures</b><div class="meta">Everyone can upload</div></div><button class="pill" data-pp>Change</button></div>
   <div class="mrow"><div class="ico">${svg(P.cam)}</div><div class="t"><b>Wedding photo</b><div class="meta">Everyone can upload</div></div><button class="pill" data-wp>Change</button></div>
@@ -128,6 +120,12 @@ function draw(root) {
   w.innerHTML = hasFab() ? `<button class="btn fab" aria-label="Add">${icon("plus")}</button>` : "";
   if (hasFab()) w.firstChild.onclick = fabRun;
   $("app").classList.toggle("has-fab", hasFab());
+  const pb = root.querySelector("[data-push]");
+  if (pb) pushState().then((st) => {
+    const on = st === "on"; pb.dataset.on = on ? "1" : ""; pb.textContent = on ? "Turn off" : "Turn on"; pb.classList.toggle("on", on);
+    const pm = root.querySelector("[data-pmeta]");
+    if (pm) pm.textContent = on ? "Notifications are on" : st === "needinstall" ? "Add the app to your Home Screen first" : st === "unconfigured" ? "Push is not set up yet" : st === "unsupported" ? "This phone cannot receive notifications" : st === "denied" ? "Allow notifications to turn this on" : "Reminders and nudges on this phone";
+  });
 }
 function render(view) {
   sub = "";
@@ -147,6 +145,8 @@ function render(view) {
     const t = e.target;
     const sb = t.closest("[data-sub]"); if (sb) { sub = sb.dataset.sub; draw(root); window.scrollTo(0, 0); return; }
     if (t.closest("[data-back]")) { sub = ""; draw(root); return; }
+    const lg = t.closest("[data-lang]"); if (lg) { setLang(lg.dataset.lang); return; }
+    const pu = t.closest("[data-push]"); if (pu) { pu.disabled = true; (pu.dataset.on ? disablePush() : enablePush()).then((msg) => { toast(msg); draw(root); }); return; }
     const th = t.closest("[data-theme]"); if (th) { setTheme(th.dataset.theme); draw(root); toast("Theme changed"); return; }
     if (t.closest("[data-pp]")) { ppSheet(); return; }
     if (t.closest("[data-wp]")) { pickPhoto("wedding"); return; }
