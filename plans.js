@@ -3,7 +3,7 @@ import { db, PEOPLE, myKey, esc, meta, icon, today, addDays, dayLabel, parse, op
 
 const wcol = collection(db, "work"), ecol = collection(db, "events"), acol = collection(db, "activities");
 let work = [], events = [], acts = [], unsubs = null, seg = "Work";
-let calM = today().slice(0, 7), selDay = today(), shown = [0, 1, 2, 3];
+let calM = today().slice(0, 7), shown = [0, 1, 2, 3];
 const listeners = new Set();
 const fail = () => toast("Could not save. Check your connection.");
 const pad = (n) => String(n).padStart(2, "0");
@@ -83,19 +83,26 @@ const range = (w) => (!w.until || w.until === w.from ? dayLabel(w.from) : dayLab
 const wMeta = (w) => meta(w.place, w.time, w.detail);
 
 /* ---- work status ---- */
-function workForm(mode, entry) {
-  const td = today(), me = myKey(), plan = mode === "plan", e = entry || {}, edit = !!entry && plan;
-  const other = !!e.status && !BASE.includes(e.status);
-  openSheet(`<h3>${edit ? "Edit work plan" : plan ? "Plan ahead" : "Update today"}</h3>
+function workForm(plan, entry) {
+  const td = today(), me = myKey(), edit = !!entry, e = entry || {};
+  const other = !!e.status && !BASE.includes(e.status), showDates = plan || edit;
+  openSheet(`<h3>${edit ? "Edit plan" : plan ? "Plan ahead" : "Update today’s status"}</h3>
   ${field("Who", chips("w_who", edit ? [["akmal", "Akmal"], ["mawa", "Mawa"]] : [["akmal", "Akmal"], ["mawa", "Mawa"], ["both", "Both"]], e.who || me))}
   ${field("Status", chips("w_s", [...BASE, "Others"].map((x) => [x, x]), e.status ? (other ? "Others" : e.status) : "Office") + `<input class="in" id="w_o" maxlength="40" placeholder="Write your own status" value="${esc(other ? e.status : "")}" style="display:${other ? "block" : "none"};margin-top:10px">`)}
-  ${plan ? `<div class="two">${field("From date", `<input class="in" id="w_f" type="date" value="${esc(e.from || addDays(td, 1))}">`)}${field("Until date (optional)", `<input class="in" id="w_u" type="date" value="${esc(e.until && e.until !== e.from ? e.until : "")}">`)}</div><div class="meta" style="margin:-6px 0 14px">Pick the dates once. Your status changes by itself on those days, and trips show in the calendar.</div>` : field("Until date (optional, for seminars)", `<input class="in" id="w_u" type="date" value="${esc(e.until && e.until !== e.from ? e.until : "")}">`)}
+  ${edit ? "" : field("When", chips("w_when", [["today", "Today"], ["plan", "Plan ahead"]], plan ? "plan" : "today"))}
+  <div id="w_dates" style="display:${showDates ? "block" : "none"}"><div class="two">${field("From date", `<input class="in" id="w_f" type="date" value="${esc(e.from || addDays(td, 1))}">`)}${field("Until date (optional)", `<input class="in" id="w_u" type="date" value="${esc(e.until && e.until !== e.from ? e.until : "")}">`)}</div><div class="meta" style="margin:-6px 0 14px">Pick the dates once. Your status changes by itself on those days, and trips show in the calendar.</div></div>
   <div class="two">${field("Place (optional)", `<input class="in" id="w_p" maxlength="80" value="${esc(e.place || "")}">`)}${field("Time (optional)", `<input class="in" id="w_t" type="time" value="${esc(e.time || "")}">`)}</div>
-  ${field("Detail (optional)", `<input class="in" id="w_d" maxlength="120" placeholder="Like seminar or training" value="${esc(e.detail || "")}">`)}
+  ${field("Detail (optional)", `<textarea class="in ta" id="w_d" maxlength="160" placeholder="Like seminar or training">${esc(e.detail || "")}</textarea>`)}
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="w_save">Save</button></div>`);
-  $("w_s").addEventListener("click", (ev) => { const b = ev.target.closest(".pill"); if (b) $("w_o").style.display = b.dataset.v === "Others" ? "block" : "none"; });
+  $("sheet").onclick = (ev) => {
+    const b = ev.target.closest(".chips .pill"); if (!b) return;
+    const g = b.parentNode.id;
+    if (g === "w_s") $("w_o").style.display = b.dataset.v === "Others" ? "block" : "none";
+    if (g === "w_when") $("w_dates").style.display = b.dataset.v === "plan" ? "block" : "none";
+  };
   $("w_save").onclick = () => {
-    const from = plan ? $("w_f").value : td, until = $("w_u").value || from;
+    const isPlan = edit || chipValue("w_when") === "plan";
+    const from = isPlan ? $("w_f").value : td, until = (isPlan && $("w_u").value) || from;
     if (!from) { toast("Pick the from date"); return; }
     if (until < from) { toast("Until date is before the start"); return; }
     let st = chipValue("w_s"); if (st === "Others") st = $("w_o").value.trim() || "Others";
@@ -103,11 +110,11 @@ function workForm(mode, entry) {
     const base = { status: st, from, until, place: $("w_p").value.trim(), time: $("w_t").value, detail: $("w_d").value.trim() };
     closeSheet();
     if (edit) updateDoc(doc(db, "work", entry.id), { ...base, who }).then(() => toast("Plan updated")).catch(fail);
-    else if (plan) people.forEach((p) => addDoc(wcol, { ...base, who: p, createdBy: me, createdAt: serverTimestamp() }).then(() => toast("Work plan saved")).catch(fail));
+    else if (isPlan) people.forEach((p) => addDoc(wcol, { ...base, who: p, createdBy: me, createdAt: serverTimestamp() }).then(() => toast("Work plan saved")).catch(fail));
     else people.forEach((p) => setDoc(doc(db, "work", p + "_" + td), { ...base, who: p, createdBy: me, createdAt: serverTimestamp() }).then(() => toast("Status updated")).catch(fail));
   };
 }
-const updateToday = () => { const s = statusOn(myKey(), today()); workForm("today", s && !s.auto ? { ...s, who: myKey() } : null); };
+const updateToday = () => workForm(false);
 async function delWork(id) {
   const w = work.find((x) => x.id === id); if (!w) return;
   if (await confirmBox({ title: "Remove this plan?", msg: `“${w.status}” on ${range(w)} will be removed for both of you.` })) deleteDoc(doc(db, "work", id)).then(() => toast("Removed")).catch(fail);
@@ -140,37 +147,37 @@ function marks(D) {
   ["akmal", "mawa"].forEach((p) => { const s = statusOn(p, D); if (s && isOut(s.status)) { if (p === "akmal") a = true; else m = true; } });
   return { a, m, bd };
 }
+const MS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const short = (D) => Number(D.slice(8)) + " " + MS[Number(D.slice(5, 7)) - 1];
 function calHtml() {
   const [y, m] = calM.split("-").map(Number), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, n = new Date(y, m, 0).getDate(), td = today();
   let cells = ["M", "T", "W", "T", "F", "S", "S"].map((d) => `<div class="dn">${d}</div>`).join("") + "<span></span>".repeat(lead);
   for (let d = 1; d <= n; d++) {
     const D = `${calM}-${pad(d)}`, k = marks(D);
-    cells += `<button class="cd ${D === td ? "td" : ""} ${D === selDay ? "sel" : ""}" data-day="${D}"><span>${d}</span>${k.bd ? `<em style="color:${OC[k.bd.who] || OC.both}">${svg("cake")}</em>` : ""}<span class="lines">${k.a ? '<i class="a"></i>' : ""}${k.m ? '<i class="m"></i>' : ""}</span></button>`;
+    cells += `<div class="cd ${D === td ? "td" : ""}" ${k.bd ? `data-bday="${esc(k.bd.id)}" style="cursor:pointer"` : ""}><span>${d}</span>${k.bd ? `<em style="color:${OC[k.bd.who] || OC.both}">${svg("cake")}</em>` : ""}<span class="lines">${k.a ? '<i class="a"></i>' : ""}${k.m ? '<i class="m"></i>' : ""}</span></div>`;
   }
-  const evs = events.filter((e) => occurs(e, selDay)).sort((a, b) => ((a.time || "99") < (b.time || "99") ? -1 : 1));
-  const outs = ["akmal", "mawa"].map((p) => [p, statusOn(p, selDay)]).filter(([, s]) => s && isOut(s.status));
-  let list = evs.map((e) => `<div class="swc" data-id="${esc(e.id)}"><div class="row"><div class="ico" style="color:${OC[e.who] || OC.both}">${svg(e.icon)}</div><div class="t"><b>${esc(e.title)}</b>${meta(NAMES[e.who], e.time, e.place, e.detail)}</div></div></div>`).join("");
-  list += outs.map(([p, s]) => `<div class="row"><div class="ico" style="color:${OC[p]}">${svg(SI[s.status] || "star")}</div><div class="t"><b>${esc(NAMES[p])} · ${esc(s.status)}</b>${wMeta(s)}</div></div>`).join("");
-  return `<div class="card" data-nav><div class="ch" style="margin-bottom:8px"><button class="pill" data-m="-1" aria-label="Earlier month">‹</button><b>${esc(monthName(calM))}</b><button class="pill" data-m="1" aria-label="Later month">›</button></div><div class="cal">${cells}</div><div class="meta" style="margin-top:8px"><span><i class="lk" style="background:var(--hb)"></i>Akmal</span> <span><i class="lk" style="background:var(--ac)"></i>Mawa</span> <span>· Swipe to change month</span></div></div>
-  <h2>${esc(dayLabel(selDay))}</h2><div class="card">${list || '<p class="muted">Nothing on this day. Tap the + button to add an event.</p>'}${evs.length ? '<div class="hint">Swipe left to delete · Double tap to edit</div>' : ""}</div>${monthSummary()}`;
+  return `<div class="card" data-nav><div class="ch" style="margin-bottom:8px"><button class="pill" data-m="-1" aria-label="Earlier month">‹</button><b>${esc(monthName(calM))}</b><button class="pill" data-m="1" aria-label="Later month">›</button></div><div class="cal">${cells}</div><div class="meta" style="margin-top:8px"><span><i class="lk" style="background:var(--hb)"></i>Akmal</span> <span><i class="lk" style="background:var(--ac)"></i>Mawa</span> <span>· Swipe to change month</span></div></div>${monthList()}`;
 }
-function monthSummary() {
+function monthList() {
   const first = calM + "-01", last = calM + "-" + pad(new Date(Number(calM.slice(0, 4)), Number(calM.slice(5)), 0).getDate()), items = [];
   events.forEach((e) => {
     if (!e.date) return;
     const d2 = e.date.slice(0, 7) === calM ? e.date : e.yr && calM + "-" + e.date.slice(8) > e.date ? calM + "-" + e.date.slice(8) : null;
-    if (d2) items.push({ d: d2, t: e.time || "", ic: e.icon, who: e.who, title: e.title, sub: [NAMES[e.who], e.time, e.place].filter(Boolean).join(" · ") });
+    if (d2) items.push({ d: d2, t: e.time || "", id: e.id, ic: e.icon, who: e.who, title: e.title, m: [short(d2), NAMES[e.who], e.time, e.place, e.detail] });
   });
-  work.filter((w) => isOut(w.status) && w.from <= last && (w.until || w.from) >= first).forEach((w) => items.push({ d: w.from < first ? first : w.from, t: "", ic: SI[w.status] || "star", who: w.who, title: NAMES[w.who] + " · " + w.status, sub: [range(w), w.place].filter(Boolean).join(" · ") }));
+  work.filter((w) => isOut(w.status) && w.from <= last && (w.until || w.from) >= first).forEach((w) => {
+    const d2 = w.from < first ? first : w.from;
+    items.push({ d: d2, t: w.time || "", id: w.id, ic: SI[w.status] || "star", who: w.who, title: w.status + (w.place ? " · " + w.place : ""), m: [short(d2), NAMES[w.who], "Work plan", w.time, w.detail] });
+  });
   items.sort((a, b) => (a.d + a.t < b.d + b.t ? -1 : 1));
-  return `<h2>All in ${esc(monthName(calM))}</h2><div class="card">${items.length ? items.map((i) => `<div class="row" data-day="${esc(i.d)}" style="cursor:pointer"><div class="ico" style="color:${OC[i.who] || OC.both}">${svg(i.ic)}</div><div class="t"><b>${esc(i.title)}</b>${meta(dayLabel(i.d), i.sub)}</div></div>`).join("") : '<p class="muted">Nothing planned this month.</p>'}</div>`;
+  return `<div class="card">${items.length ? items.map((i) => `<div class="swc" data-id="${esc(i.id)}"><div class="row"><div class="ico" style="color:${OC[i.who] || OC.both}">${svg(i.ic)}</div><div class="t"><b>${esc(i.title)}</b>${meta(...i.m)}</div></div></div>`).join("") + '<div class="hint">Swipe left to remove · Double tap to edit</div>' : '<p class="muted">Nothing planned this month.</p>'}</div>`;
 }
 function eventForm(ev) {
   const e = ev || {}, edit = !!ev;
   openSheet(`<h3>${edit ? "Edit event" : "New event"}</h3>
   ${field("Who", chips("e_w", [["akmal", "Akmal"], ["mawa", "Mawa"], ["both", "Both"]], e.who || "both"))}
   ${field("Event or appointment name", `<input class="in" id="e_n" maxlength="80" placeholder="Like Dental check-up" value="${esc(e.title || "")}">`)}
-  ${field("Date", `<input class="in" id="e_d" type="date" value="${esc(e.date || selDay)}">`)}
+  ${field("Date", `<input class="in" id="e_d" type="date" value="${esc(e.date || (calM === today().slice(0, 7) ? today() : calM + "-01"))}">`)}
   <div class="two">${field("Place (optional)", `<input class="in" id="e_p" maxlength="80" value="${esc(e.place || "")}">`)}${field("Time (optional)", `<input class="in" id="e_t" type="time" value="${esc(e.time || "")}">`)}</div>
   ${field("Detail (optional)", `<input class="in" id="e_x" maxlength="160" value="${esc(e.detail || "")}">`)}
   ${field("Repeat", chips("e_r", [["no", "Once"], ["yes", "Every year"]], e.yr ? "yes" : "no"))}
@@ -182,7 +189,7 @@ function eventForm(ev) {
     if (!title) { toast("Add a name first"); return; }
     if (!date) { toast("Pick the date"); return; }
     const on = $("e_i").querySelector(".on"), data = { title, who: chipValue("e_w"), date, time: $("e_t").value, place: $("e_p").value.trim(), detail: $("e_x").value.trim(), yr: chipValue("e_r") === "yes", icon: on ? on.dataset.k : "star" };
-    closeSheet(); calM = date.slice(0, 7); selDay = date;
+    closeSheet(); calM = date.slice(0, 7);
     if (edit) updateDoc(doc(db, "events", ev.id), data).then(() => toast("Event updated")).catch(fail);
     else addDoc(ecol, { ...data, createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Event added")).catch(fail);
   };
@@ -223,26 +230,26 @@ async function delAct(id) {
 }
 
 /* ---- the tab ---- */
-const fabRun = () => (seg === "Work" ? workForm("plan") : seg === "Calendar" ? eventForm() : actForm());
+const fabRun = () => (seg === "Work" ? workForm(true) : seg === "Calendar" ? eventForm() : actForm());
 function draw(root) {
   root.innerHTML = `<h1>${seg === "Work" ? "Work status" : seg}</h1><div class="seg">${["Work", "Activities", "Calendar"].map((s) => `<button data-seg="${s}" class="${s === seg ? "on" : ""}">${s}</button>`).join("")}</div>` + (seg === "Work" ? workHtml() : seg === "Calendar" ? calHtml() : actsHtml());
   const w = $("fabwrap"), lab = seg === "Work" ? "Plan ahead" : seg === "Calendar" ? "New event" : "New activity";
   w.innerHTML = `<button class="btn fab" aria-label="${lab}">${icon("plus")}</button>`;
   w.firstChild.onclick = fabRun; $("app").classList.add("has-fab");
 }
-function jump(s, d) { if (s) seg = s; if (d && d.day) { calM = d.day.slice(0, 7); selDay = d.day; } }
+function jump(s, d) { if (s) seg = s; if (d && d.day) calM = d.day.slice(0, 7); }
 function render(view) {
   view.innerHTML = '<div id="pw"></div>';
   const root = $("pw"); let sx = 0;
   const off = watch(() => draw(root));
-  const gotoMonth = (n) => { calM = addM(calM, n); selDay = calM === today().slice(0, 7) ? today() : calM + "-01"; draw(root); };
+  const gotoMonth = (n) => { calM = addM(calM, n); draw(root); };
   root.addEventListener("click", (e) => {
     const t = e.target;
     const sg = t.closest("[data-seg]"); if (sg) { seg = sg.dataset.seg; draw(root); return; }
     if (t.closest("[data-upd]")) { updateToday(); return; }
     const mb = t.closest("[data-m]"); if (mb) { gotoMonth(parseInt(mb.dataset.m, 10)); return; }
-    const dy = t.closest("[data-day]");
-    if (dy) { selDay = dy.dataset.day; draw(root); const b = selDay === today() && events.find((x) => x.icon === "cake" && occurs(x, selDay)); if (b) birthday(b); return; }
+    const bd = t.closest("[data-bday]");
+    if (bd) { const b = events.find((x) => x.id === bd.dataset.bday); if (b) birthday(b); return; }
     if (t.closest("[data-shuffle]")) { shown = IDEAS.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 4); draw(root); return; }
     const ai = t.closest("[data-addidea]");
     if (ai) { const title = IDEAS[Number(ai.dataset.addidea)]; if (acts.some((x) => x.title === title)) { toast("Already on your list"); return; } addDoc(acol, { title, place: "", date: "", time: "", createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Added to our list")).catch(fail); }
@@ -254,11 +261,11 @@ function render(view) {
     gotoMonth(d < 0 ? 1 : -1);
   });
   gestures(root, {
-    del: (id) => (seg === "Work" ? delWork(id) : seg === "Calendar" ? delEvent(id) : delAct(id)),
+    del: (id) => (events.some((x) => x.id === id) ? delEvent(id) : work.some((x) => x.id === id) ? delWork(id) : delAct(id)),
     edit: (id) => {
-      if (seg === "Work") { const w = work.find((x) => x.id === id); if (w) workForm("plan", w); }
-      else if (seg === "Calendar") { const v = events.find((x) => x.id === id); if (v) eventForm(v); }
-      else { const a = acts.find((x) => x.id === id); if (a) actForm(a); }
+      const v = events.find((x) => x.id === id); if (v) { eventForm(v); return; }
+      const w = work.find((x) => x.id === id); if (w) { workForm(true, w); return; }
+      const a = acts.find((x) => x.id === id); if (a) actForm(a);
     }
   });
   return off;
