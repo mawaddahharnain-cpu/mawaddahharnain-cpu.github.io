@@ -23,7 +23,7 @@ if (!document.getElementById("more-css")) {
 select.in{padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px}
 .thumb{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--cb)}.in.tall{height:170px;padding:12px 14px;line-height:1.4;resize:none}
 .pill.ok{background:var(--ok);border-color:var(--ok);color:#fff}
-.bcat{padding-bottom:6px}.bbar{height:6px;border-radius:3px;background:var(--hl);overflow:hidden;margin:10px 0 4px}.bbar i{display:block;height:100%;background:var(--ac)}
+.bcat{padding-bottom:6px}.icpick{display:flex;gap:8px}.icpick button{flex:1;height:48px;border-radius:14px;border:0;background:var(--tint);color:var(--ac);display:grid;place-items:center}.icpick button.on{background:var(--ac);color:#fff}.icpick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.bbar{height:6px;border-radius:3px;background:var(--hl);overflow:hidden;margin:10px 0 4px}.bbar i{display:block;height:100%;background:var(--ac)}
 .bp{font-size:13px;font-weight:600;white-space:nowrap;margin-right:6px}.bchip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}.bchip.dec{background:#fdeccf;color:#7a4a05}.bchip.pk{background:var(--tint);color:var(--ac)}.bchip.bt{background:#dff3e8;color:#1f7a55}.bchip.no{background:var(--hl);color:var(--mu)}
 .bopt{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--hl)}.bph{flex:none;width:52px;height:52px;border-radius:10px;background:var(--tint);color:var(--ac);display:grid;place-items:center;overflow:hidden}.bph img{width:100%;height:100%;object-fit:cover}.bph svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .badd{width:100%;margin:8px 0 4px;padding:10px;border:1px dashed var(--hl);border-radius:12px;background:none;color:var(--mu);font:inherit}
@@ -104,7 +104,7 @@ function info(b) {
   const st = b.done ? "bought" : pk ? "picked" : opts.length > 1 ? "deciding" : "idea";
   const val = b.done ? (b.boughtPrice != null ? Number(b.boughtPrice) : pk ? optP(pk) : Number(b.price) || 0) : pk ? optP(pk) : low || Number(b.price) || 0;
   const photo = (pk && pk.photo) || (opts.find((o) => o.photo) || {}).photo || b.photo || "";
-  const sub = st === "bought" ? (PEOPLE[b.doneBy] ? "Bought by " + PEOPLE[b.doneBy].name : "Bought") : st === "picked" ? pk.shop || "Picked" : st === "deciding" ? opts.length + " shops to compare" + (low ? " · from " + money(low) : "") : opts.length === 1 ? opts[0].shop || "1 option" : "Tap to add shops";
+  const sub = st === "bought" ? (PEOPLE[b.doneBy] ? "Bought by " + PEOPLE[b.doneBy].name : "Bought") : st === "picked" ? pk.shop || "Picked" : st === "deciding" ? opts.length + " shops to compare" : opts.length === 1 ? opts[0].shop || "1 option" : "Tap to add shops";
   return { opts, pk, st, val, photo, sub, low };
 }
 const CHIP = { bought: ["bt", "Bought"], picked: ["pk", "Picked"], deciding: ["dec", "Deciding"], idea: ["no", "Idea"] };
@@ -123,7 +123,7 @@ function bucketHtml() {
     const bt = L.filter((b) => b.done), pk = L.filter((b) => !b.done && info(b).pk), dc = L.length - bt.length - pk.length;
     const plan = L.filter((b) => !b.done).reduce((s, b) => s + info(b).val, 0), spent = bt.reduce((s, b) => s + info(b).val, 0);
     const sum = L.length ? [L.length + (L.length > 1 ? " items" : " item"), bt.length ? bt.length + " bought" : "", pk.length ? pk.length + " picked" : "", dc ? dc + " deciding" : ""].filter(Boolean).join(" · ") : "No items yet";
-    return `<div class="card bcat"><div class="swc" data-id="cat:${esc(c.id)}"><div class="row mtap" data-cat><div class="ico">${svg(P[c.icon] || P.star)}</div><div class="t"><b>${esc(c.name)}</b>${meta(sum)}</div>${CH.replace('class="chev"', 'class="chev' + (open ? " up" : "") + '"')}</div></div>${open ? `${L.length ? `<div class="bbar"><i style="width:${Math.round((bt.length / L.length) * 100)}%"></i></div><div class="meta" style="margin-bottom:4px">${plan ? "Planned about " + money(plan) : ""}${plan && spent ? " · " : ""}${spent ? "bought " + money(spent) : ""}</div>` : ""}${L.map((b) => itemRow(b, c.icon)).join("")}<div class="row mtap" data-additem="${esc(c.id)}"><div class="ico" style="width:36px;height:36px">${icon("plus")}</div><div class="t"><span class="muted">Add item to ${esc(c.name)}</span></div></div>` : ""}</div>`;
+    return `<div class="card bcat"><div class="swc" data-id="cat:${esc(c.id)}"><div class="row mtap" data-cat><div class="ico">${svg(P[c.icon] || P.star)}</div><div class="t"><b>${esc(c.name)}</b>${meta(c.desc || "", sum)}</div>${CH.replace('class="chev"', 'class="chev' + (open ? " up" : "") + '"')}</div></div>${open ? `${L.length ? `<div class="bbar"><i style="width:${Math.round((bt.length / L.length) * 100)}%"></i></div><div class="meta" style="margin-bottom:4px">${plan ? "Planned about " + money(plan) : ""}${plan && spent ? " · " : ""}${spent ? "bought " + money(spent) : ""}</div>` : ""}${L.map((b) => itemRow(b, c.icon)).join("")}<div class="row mtap" data-additem="${esc(c.id)}"><div class="ico" style="width:36px;height:36px">${icon("plus")}</div><div class="t"><span class="muted">Add item to ${esc(c.name)}</span></div></div>` : ""}</div>`;
   };
   const other = items.filter((b) => !b.cat || !cats.some((c) => c.id === b.cat));
   const legOpen = legacy.filter((b) => !b.done).sort(byCreated), legDone = legacy.filter((b) => b.done).sort((a, b) => cms(b.doneAt) - cms(a.doneAt));
@@ -137,11 +137,14 @@ function addChooser() {
   $("a_i").onclick = () => itemForm(null, "");
   $("a_c").onclick = () => catForm(null);
 }
+const CATIC = ["house", "plane", "laptop", "gift", "heart"];
 function catForm(c) {
-  openSheet(`<h3>${c ? "Edit category" : "New category"}</h3>${field("Name", `<input class="in" id="c_n" maxlength="60" placeholder="Like Future house" value="${esc(c ? c.name : "")}">`)}${field("Icon", chips("c_i", Object.entries(CATI), c ? c.icon : "house"))}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="c_s">Save</button></div>`);
+  const sel = c && CATIC.includes(c.icon) ? c.icon : "house";
+  openSheet(`<h3>${c ? "Edit category" : "New category"}</h3>${field("Name", `<input class="in" id="c_n" maxlength="60" value="${esc(c ? c.name : "")}">`)}${field("Icon", `<div class="icpick" id="c_i">${CATIC.map((k) => `<button type="button" class="${k === sel ? "on" : ""}" data-k="${k}" aria-label="${k}">${svg(P[k])}</button>`).join("")}</div>`)}${field("Short description (optional)", `<input class="in" id="c_d" maxlength="80" value="${esc(c ? c.desc || "" : "")}">`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="c_s">Save</button></div>`);
+  $("c_i").onclick = (ev) => { const k = ev.target.closest("button"); if (!k) return; [...$("c_i").children].forEach((x) => x.classList.remove("on")); k.classList.add("on"); };
   $("c_s").onclick = () => {
     const name = $("c_n").value.trim(); if (!name) { toast("Add a name first"); return; }
-    const data = { name, icon: chipValue("c_i") || "house" };
+    const on = $("c_i").querySelector(".on"), data = { name, icon: on ? on.dataset.k : "house", desc: $("c_d").value.trim() };
     closeSheet();
     if (c) updateDoc(doc(db, "bucketCats", c.id), data).then(() => toast("Saved")).catch(fail);
     else addDoc(ccol, { ...data, by: myKey(), createdAt: serverTimestamp() }).then(() => toast("Category added")).catch(fail);
@@ -149,7 +152,7 @@ function catForm(c) {
 }
 function itemForm(b, cat) {
   const e = b || {}, sel = b ? b.cat || "" : cat || "";
-  openSheet(`<h3>${b ? "Edit item" : "New item"}</h3>${field("Item", `<input class="in" id="i_t" maxlength="120" placeholder="Like Bed frame" value="${esc(e.title || "")}">`)}${field("Category", `<select class="in" id="i_c"><option value="">No category</option>${bcats.map((c) => `<option value="${esc(c.id)}" ${c.id === sel ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>`)}${field("Estimated price (optional)", `<input class="in" id="i_p" type="number" inputmode="decimal" min="0" placeholder="RM" value="${e.price != null && e.price !== "" ? esc(e.price) : ""}">`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="i_s">Save</button></div>`);
+  openSheet(`<h3>${b ? "Edit item" : "New item"}</h3>${field("Item", `<input class="in" id="i_t" maxlength="120" value="${esc(e.title || "")}">`)}${field("Category", `<select class="in" id="i_c"><option value="">No category</option>${bcats.map((c) => `<option value="${esc(c.id)}" ${c.id === sel ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>`)}${field("Estimated price (optional)", `<input class="in" id="i_p" type="number" inputmode="decimal" min="0" value="${e.price != null && e.price !== "" ? esc(e.price) : ""}">`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="i_s">Save</button></div>`);
   $("i_s").onclick = () => {
     const title = $("i_t").value.trim(); if (!title) { toast("Add a name first"); return; }
     const p = $("i_p").value.trim(), data = { title, cat: $("i_c").value || null, price: p === "" ? null : Number(p) };
@@ -181,7 +184,7 @@ function itemSheet(b) {
 }
 function optForm(b, o) {
   const e = o || {}; let photo = e.photo || "";
-  const tf = (id, label, v, ph, extra) => field(label, `<input class="in" id="${id}" maxlength="200" ${extra || ""} placeholder="${ph || ""}" value="${esc(v || "")}">`);
+  const tf = (id, label, v, ph, extra) => field(label, `<input class="in" id="${id}" maxlength="200" ${extra || ""} value="${esc(v || "")}">`);
   openSheet(`<h3>${o ? "Edit option" : "New option"}</h3>${tf("o_s", "Shop or store", e.shop, "Like IKEA")}${tf("o_p", "Price (RM)", e.price, "", 'type="number" inputmode="decimal" min="0"')}${tf("o_l", "Link (optional)", e.link, "Paste the product link", 'type="url" inputmode="url"')}${tf("o_d", "Delivery (optional)", e.delivery, "Free, RM 80, collect")}${tf("o_z", "Size (optional)", e.size, "")}${tf("o_c", "Colour (optional)", e.colour, "")}${tf("o_n", "Note (optional)", e.note, "")}${field("Photo (optional)", `<div class="row" style="gap:10px"><div class="bph" id="o_ph" style="width:64px;height:64px">${photo ? `<img alt="" src="${photo}">` : svg(P.cam)}</div><button class="pill" id="o_pb">${photo ? "Change photo" : "Add photo"}</button>${photo ? '<button class="pill" id="o_px">Remove</button>' : ""}</div>`)}<div class="acts"><button class="btn ghost" id="o_x">Cancel</button><button class="btn" id="o_ok">Save</button></div>`);
   $("o_x").onclick = () => itemSheet(b);
   $("o_pb").onclick = async () => { const d = await choosePhoto(240); if (d) { photo = d; $("o_ph").innerHTML = `<img alt="" src="${d}">`; $("o_pb").textContent = "Change photo"; } };
@@ -198,7 +201,7 @@ function optForm(b, o) {
   };
 }
 function bucketForm(b) {
-  openSheet(`<h3>${b ? "Edit wish" : "New wish"}</h3>${field("Wish", `<input class="in" id="b_t" maxlength="120" placeholder="Something we want to do together" value="${esc(b ? b.title : "")}">`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="b_s">Save</button></div>`);
+  openSheet(`<h3>${b ? "Edit wish" : "New wish"}</h3>${field("Wish", `<input class="in" id="b_t" maxlength="120" value="${esc(b ? b.title : "")}">`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="b_s">Save</button></div>`);
   $("b_s").onclick = () => {
     const title = $("b_t").value.trim(); if (!title) { toast("Add a wish first"); return; }
     closeSheet();
@@ -222,7 +225,7 @@ function recipesHtml() {
 }
 function recipeForm(r) {
   const e = r || {};
-  openSheet(`<h3>${r ? "Recipe" : "New recipe"}</h3>${field("Name", `<input class="in" id="r_n" maxlength="80" value="${esc(e.name || "")}">`)}${field("Ingredients", `<textarea class="in tall" id="r_i" maxlength="2000" style="height:120px">${esc(e.ingredients || "")}</textarea>`)}${field("Steps", `<textarea class="in tall" id="r_s" maxlength="3000">${esc(e.steps || "")}</textarea>`)}${field("Reference link (optional)", `<input class="in" id="r_l" type="url" inputmode="url" maxlength="400" placeholder="Paste a YouTube, TikTok or blog link" value="${esc(e.link || "")}">`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="r_save">Save</button></div>`);
+  openSheet(`<h3>${r ? "Recipe" : "New recipe"}</h3>${field("Name", `<input class="in" id="r_n" maxlength="80" value="${esc(e.name || "")}">`)}${field("Ingredients", `<textarea class="in tall" id="r_i" maxlength="2000" style="height:120px">${esc(e.ingredients || "")}</textarea>`)}${field("Steps", `<textarea class="in tall" id="r_s" maxlength="3000">${esc(e.steps || "")}</textarea>`)}${field("Reference link (optional)", `<input class="in" id="r_l" type="url" inputmode="url" maxlength="400" value="${esc(e.link || "")}">`)}<div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="r_save">Save</button></div>`);
   $("r_save").onclick = () => {
     const name = $("r_n").value.trim(); if (!name) { toast("Add a name first"); return; }
     let link = $("r_l").value.trim(); if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
