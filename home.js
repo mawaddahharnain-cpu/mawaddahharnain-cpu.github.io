@@ -62,7 +62,10 @@ if (!document.getElementById("home-css")) {
 .lkb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--hl);background:transparent;color:var(--mu);border-radius:999px;padding:8px 10px;font:500 13px 'DM Sans',sans-serif}.lkb svg{width:15px;height:15px}.lkb.on{color:var(--ac);border-color:var(--ac);background:var(--tint)}.lkb.on svg{fill:currentColor}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.duo>div{display:contents}.duo .card{margin:0;padding:14px;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .ch{display:flex;justify-content:space-between;align-items:center}.duo .ch{align-items:flex-start;gap:6px}.duo .ch b{font-size:14px;line-height:1.2;padding-top:6px;min-width:0}
-#upBox .row{cursor:pointer}`;
+#upBox .row{cursor:pointer}
+.chc{cursor:pointer}.chr{display:flex;gap:14px;align-items:center;margin-top:8px}.chr .rw{position:relative;flex:none;width:112px;height:112px}.chr .rw svg{width:112px;height:112px;display:block;transform:rotate(-90deg)}.chr .cn{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1;padding:0 12px}.chr .cn b{display:block;font:600 30px Fraunces,Georgia,serif}.chr .cn span{display:block;font-size:11px;color:var(--mu);margin-top:3px}.chr .cn em{display:block;font-style:normal;font-size:12px;font-weight:700;margin-top:3px;max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chr .sd{flex:1;min-width:0}.chr .sr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--hl);font-size:13px}.chr .sr:first-child{border-top:0}.chr .sr .dt{width:8px;height:8px;border-radius:50%;flex:none}.chr .sr .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chr .sr .d{font-size:12px;font-weight:700;white-space:nowrap}
+.cl-late{color:#c4416f}.cl-soon{color:#b8741a}.cl-ok{color:#2f8f74}`;
   document.head.appendChild(s);
 }
 
@@ -77,6 +80,7 @@ function mount(view) {
   <div class="hero"><div class="ph" id="hph" role="button" aria-label="Change wedding photo"></div><div class="big">${daysBetween(START, td)}</div><div class="hl">days together</div><div class="hs">Since 6 Sep 2026</div></div>
   <div id="qbox"></div>
   <div class="duo"><div id="wbox"></div><div id="cbox"></div></div>
+  <div id="careBox"></div>
   <h2>Today</h2><div class="card" id="todayBox"></div>
   <h2>Coming up</h2><div class="card" id="upBox"></div>`;
 
@@ -132,6 +136,28 @@ function mount(view) {
   $("hx").onclick = () => { $("hq").value = ""; q = ""; drawSearch(); };
   $("sr").onclick = (e) => { const r = e.target.closest("[data-go]"); if (r && goMap[+r.dataset.go]) go(goMap[+r.dataset.go]); };
 
+  /* care & renewals */
+  const careBox = $("careBox");
+  const careList = () => D.care.map((c) => {
+    const dd = c.due ? Math.round((parse(c.due) - parse(td)) / 864e5) : null, lk = c.track && Number(c.nextKm) > 0 ? Number(c.nextKm) - Number(c.km || 0) : null;
+    if (dd == null && lk == null) return null;
+    const ud = dd == null ? Infinity : dd, uk = lk == null ? Infinity : lk / 40, byKm = uk < ud, u = byKm ? uk : ud;
+    const late = byKm ? lk < 0 : dd < 0, soon = !late && (byKm ? lk <= 1500 : dd <= 30);
+    const ev = Number(c.kmEvery) > 0 ? Number(c.kmEvery) : 0;
+    const frac = Math.max(0.04, Math.min(1, late ? 1 : byKm ? (ev ? 1 - lk / ev : 0.5) : 1 - Math.min(dd, 90) / 90));
+    const num = byKm ? Math.abs(lk).toLocaleString("en-US") : String(Math.abs(dd)), unit = byKm ? (late ? "km over" : "km to go") : late ? "days late" : dd === 0 ? "today" : "days to go";
+    const short = byKm ? num + " km" : late ? num + " late" : dd === 0 ? "Today" : dd + " day" + (dd === 1 ? "" : "s");
+    return { c, u, late, soon, frac, num, unit, short, cls: late ? "late" : soon ? "soon" : "ok", col: late ? "#c4416f" : soon ? "#d99a2b" : "#2f8f74" };
+  }).filter(Boolean).sort((a, b) => a.u - b.u);
+  const drawCare = () => {
+    const L = careList();
+    if (!L.length) { careBox.innerHTML = ""; return; }
+    const h = L[0], rest = L.slice(1, 4);
+    careBox.innerHTML = `<div class="card chc" data-care><div class="ch"><b>Care &amp; Renewals</b><span class="meta" aria-hidden="true">›</span></div><div class="chr"><div class="rw"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--hl)" stroke-width="2.6"/><circle cx="18" cy="18" r="15" fill="none" stroke="${h.col}" stroke-width="2.6" pathLength="100" stroke-dasharray="${Math.round(h.frac * 100)} 100" stroke-linecap="round"/></svg><div class="cn"><div><b class="cl-${h.cls}">${esc(h.num)}</b><span>${esc(h.unit)}</span><em>${esc(h.c.name)}</em></div></div></div>
+    <div class="sd">${rest.length ? rest.map((r) => `<div class="sr"><span class="dt" style="background:${r.col}"></span><span class="t">${esc(r.c.name)}</span><span class="d cl-${r.cls}">${esc(r.short)}</span></div>`).join("") : '<div class="meta">Everything else is up to date.</div>'}</div></div></div>`;
+  };
+  careBox.onclick = () => { try { sessionStorage.setItem("moreSub", "Care & Renewals"); } catch (e) {} go({ tab: "more" }); };
+
   /* coming up */
   const upBox = $("upBox");
   const nxt = (e) => {
@@ -141,15 +167,14 @@ function mount(view) {
     return d >= t0 ? d : null;
   };
   const drawUp = () => {
-    const t1 = parse(td), cl = D.care.filter((c) => c.due && (parse(c.due) - t1) / 864e5 <= 30).map((c) => ({ e: { title: c.name, who: "both", icon: "plans", date: c.due, care: true }, d: parse(c.due) }));
-    const L = D.events.map((e) => ({ e, d: nxt(e) })).filter((o) => o.d).concat(cl).sort((a, b) => a.d - b.d);
+    const L = D.events.map((e) => ({ e, d: nxt(e) })).filter((o) => o.d).sort((a, b) => a.d - b.d);
     if (!L.length) { upBox.innerHTML = '<p class="muted">Nothing coming up.</p>'; return; }
-    upBox.innerHTML = L.slice(0, 3).map(({ e, d }) => `<div class="row" ${e.care ? 'data-more="1"' : `data-day="${iso(d)}"`}><div class="ico" style="color:${OC[e.who] || OC.both}">${svg(e.icon === "cake" ? "cake" : e.icon || "plans")}</div><div class="t"><b>${esc(e.title)}</b>${meta(dayLabel(iso(d)), e.care ? "Care & Renewals" : NAMES[e.who], e.time, e.place)}</div></div>`).join("") + (L.length > 3 ? `<div class="meta" style="padding-top:8px">+${L.length - 3} more in Calendar</div>` : "");
+    upBox.innerHTML = L.slice(0, 3).map(({ e, d }) => `<div class="row" data-day="${iso(d)}"><div class="ico" style="color:${OC[e.who] || OC.both}">${svg(e.icon === "cake" ? "cake" : e.icon || "plans")}</div><div class="t"><b>${esc(e.title)}</b>${meta(dayLabel(iso(d)), NAMES[e.who], e.time, e.place)}</div></div>`).join("") + (L.length > 3 ? `<div class="meta" style="padding-top:8px">+${L.length - 3} more in Calendar</div>` : "");
   };
-  upBox.onclick = (e) => { if (e.target.closest("[data-more]")) { go({ tab: "more" }); return; } const r = e.target.closest("[data-day]"); if (r) go({ tab: "plans", seg: "Calendar", day: r.dataset.day }); };
+  upBox.onclick = (e) => { const r = e.target.closest("[data-day]"); if (r) go({ tab: "plans", seg: "Calendar", day: r.dataset.day }); };
 
-  Object.keys(D).forEach((c) => offs.push(onSnapshot(collection(db, c), (s) => { D[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (q) drawSearch(); if (c === "events" || c === "care") drawUp(); }, () => {})));
-  drawUp();
+  Object.keys(D).forEach((c) => offs.push(onSnapshot(collection(db, c), (s) => { D[c] = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (q) drawSearch(); if (c === "events") drawUp(); if (c === "care") drawCare(); }, () => {})));
+  drawUp(); drawCare();
 
   return () => offs.forEach((f) => f && f());
 }
