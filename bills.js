@@ -2,7 +2,7 @@ import { collection, addDoc, updateDoc, setDoc, deleteDoc, doc, onSnapshot, serv
 import { db, myKey, esc, meta, icon, today, openSheet, closeSheet, confirmBox, toast, gestures, field, chips, chipValue, $ } from "./core.js";
 
 const bcol = collection(db, "bills"), pcol = collection(db, "payments"), scol = collection(db, "spending"), gcol = collection(db, "savings");
-let bills = [], pays = {}, spend = [], goals = [], seg = "Bills", month = today().slice(0, 7);
+let lead = 3, bills = [], pays = {}, spend = [], goals = [], seg = "Bills", month = today().slice(0, 7);
 const fail = () => toast("Could not save. Check your connection.");
 const MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const pad = (n) => String(n).padStart(2, "0");
@@ -18,7 +18,9 @@ const OC = { akmal: "var(--hb)", mawa: "var(--ac)", both: "var(--bo)" };
 const OW = { akmal: "Akmal’s", mawa: "Mawa’s", both: "Shared" };
 const OWN = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
 const REP = { monthly: "Monthly", yearly: "Yearly", once: "Once" };
-const CATS = [["Food", "food"], ["Household", "cart"], ["Bills", "loan"], ["Transport", "car"]];
+const CATS = [["Food", "#e0608f"], ["Household", "#6b7bea"], ["Bills", "#f7b2e6"], ["Transport", "#cdb8ff"]];
+const CASH = '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5C10 8.5 14 8.3 14.5 10s-5 2.3-5 4 4.5 1.7 5-.2"/>';
+const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 const IC = {
   home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
@@ -38,6 +40,14 @@ const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n] || IC.st
 const ICONS = [["home", "Home"], ["car", "Car"], ["wifi", "Internet"], ["shield", "Insurance"], ["bolt", "Electric"], ["phone", "Phone"], ["loan", "Loan"], ["star", "Other"]];
 const GICONS = [["plane", "Travel"], ["home", "House"], ["car", "Car"], ["gift", "Gift"], ["shield", "Safety"], ["star", "Other"]];
 
+if (!document.getElementById("bills-css2")) {
+  const s2 = document.createElement("style"); s2.id = "bills-css2";
+  s2.textContent = `.donut{display:flex;align-items:center;gap:16px}.donut>svg{width:120px;height:120px;flex:none;transform:rotate(-90deg);stroke-width:6}
+.lg{font-size:13px;color:var(--mu)}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px}
+.add{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--tint);color:var(--ac);border-radius:999px;padding:5px 12px 5px 8px;font:700 13px 'DM Sans',sans-serif;flex:none}.add svg{width:16px;height:16px;stroke-width:2}
+.swc .ch{gap:8px}`;
+  document.head.appendChild(s2);
+}
 if (!document.getElementById("bills-css")) {
   const s = document.createElement("style"); s.id = "bills-css";
   s.textContent = `:root{--bo:#8a63d2}:root[data-theme=dark]{--bo:#b69cff}
@@ -103,7 +113,7 @@ function billsHtml() {
     const left = rows.filter((r) => !r.paid);
     h += `<div class="card"><div class="meta">To pay this month</div><div class="bigmoney">${money(left.reduce((s, r) => s + r.amt, 0))}</div>${meta(left.length + " bills left")}</div>`;
     h += groupsHtml(rows, month, true) || '<div class="card"><p class="muted">No bills are due this month.</p></div>';
-    h += '<div class="hint">Tap a bill for history · Swipe left to stop · Double tap to edit</div>';
+    h += `<div class="hint">Tap a bill for history · Swipe left to stop · Double tap to edit</div><div class="hint" style="padding-top:2px">Unpaid bills show up in Tasks ${lead} days before they are due</div>`;
     const stopped = bills.filter((b) => b.stoppedFrom && b.stoppedFrom <= curYM());
     if (stopped.length) h += `<details class="card grp" style="margin-top:10px"><summary><span>Stopped bills</span><span class="meta">${stopped.length} <span class="chev">${icon("chev")}</span></span></summary>${stopped.map((b) => `<div class="row"><div class="ico" style="color:${OC[b.owner] || OC.both}">${svg(b.icon)}</div><div class="t"><b>${esc(b.name)}</b>${meta(OW[b.owner] || "", "Stopped")}</div><button class="pill" data-restore="${esc(b.id)}">Restore</button></div>`).join("")}</details>`;
   } else {
@@ -116,33 +126,32 @@ function billsHtml() {
 }
 
 /* ---- drawing: spending ---- */
-const catIcon = (c) => (CATS.find((x) => x[0] === c) || [0, "star"])[1];
 function spendingHtml() {
   const cur = month === curYM();
   const rows = spend.filter((s) => (s.date || "").slice(0, 7) === month).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   let h = navHtml(cur);
-  if (!rows.length) return h + `<div class="card"><p class="muted">${cur ? "No spending logged yet this month. Tap the + button to add one." : "No spending recorded for this month."}</p></div>`;
+  if (!rows.length) return h + `<div class="card"><p class="muted">${cur ? "No spending logged yet this month. Tap the + button to add one." : "No spending recorded for this month."}</p></div>${cur ? "" : '<div class="hint">Past month, view only</div>'}`;
   const total = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
-  const by = (c) => rows.filter((r) => r.category === c).reduce((s, r) => s + Number(r.amount || 0), 0);
-  h += `<div class="card"><div class="meta">Spent this month</div><div class="bigmoney">${money(total)}</div>${meta(rows.length + (rows.length === 1 ? " item" : " items"))}`;
-  CATS.forEach(([c]) => { const a = by(c); if (a > 0) h += `<div class="catr"><div class="gh"><b>${esc(c)}</b><span class="meta">${money(a)}</span></div><div class="bar"><i style="width:${(a / total) * 100}%"></i></div></div>`; });
-  h += "</div>";
-  h += `<div class="card">${rows.map((r) => `<div class="swc" data-id="${esc(r.id)}"><div class="row"><div class="ico" style="color:${OC[r.paidBy] || OC.both}">${svg(catIcon(r.category))}</div><div class="t"><b>${esc(r.name || r.category)}</b>${meta(r.category, dueLabel(r.date), OWN[r.paidBy], r.detail)}</div><span class="amt">${money(r.amount)}</span></div></div>`).join("")}</div>`;
-  h += '<div class="hint">Swipe left to delete · Double tap to edit</div>';
+  const sums = CATS.map(([c]) => rows.filter((r) => r.category === c).reduce((s, r) => s + Number(r.amount || 0), 0));
+  const by = (n) => rows.filter((r) => r.paidBy === n).reduce((s, r) => s + Number(r.amount || 0), 0);
+  let off = 0;
+  const arcs = CATS.map((c, i) => { const pc = total ? (sums[i] / total) * 100 : 0, a = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${c[1]}" stroke-width="6" stroke-dasharray="${pc} ${100 - pc}" stroke-dashoffset="${-off}"/>`; off += pc; return a; }).join("");
+  h += `<div class="card donut"><svg viewBox="0 0 42 42" aria-hidden="true">${arcs}</svg><div><b style="font:600 24px Fraunces,serif">${money(total)}</b>${meta("Akmal " + money(by("akmal")), "Mawa " + money(by("mawa")))}${CATS.map((c, i) => `<div class="lg"><i style="background:${c[1]}"></i>${esc(c[0])} ${total ? Math.round((sums[i] / total) * 100) : 0}%</div>`).join("")}</div></div>`;
+  h += `<div class="card">${rows.map((r) => `<div class="swc" data-id="${esc(r.id)}"><div class="row"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${CASH}</svg></div><div class="t"><b>${esc(r.name || r.category)}</b>${meta(r.category, "Paid by " + (OWN[r.paidBy] || ""), r.detail)}</div><b class="amt">${money(r.amount)}</b></div></div>`).join("")}</div>`;
+  h += `<div class="hint">${cur ? "Swipe left to delete · Double tap to edit" : "Past month, view only"}</div>`;
   return h;
 }
 
 /* ---- drawing: savings ---- */
 function savingsHtml() {
   if (!goals.length) return '<div class="card"><p class="muted">No savings goals yet. Tap the + button to start one.</p></div>';
-  const saved = goals.reduce((s, g) => s + Number(g.saved || 0), 0);
-  let h = `<div class="card"><div class="meta">Saved so far</div><div class="bigmoney">${money(saved)}</div>${meta(goals.length + (goals.length === 1 ? " goal" : " goals"))}</div>`;
-  h += `<div class="card">${goals.slice().sort((a, b) => (a.name || "").localeCompare(b.name || "")).map((g) => {
+  const row = (g) => {
     const sv = Number(g.saved || 0), tg = Number(g.target || 0), done = tg > 0 && sv >= tg, pc = tg ? Math.min(100, (sv / tg) * 100) : 0;
-    const right = done ? '<span class="pill ok">Goal reached!</span>' : '<button class="pill on" data-add>Add money</button>';
-    return `<div class="swc" data-id="${esc(g.id)}"><div><div class="row"><div class="ico" style="color:var(--ac)">${svg(g.icon)}</div><div class="t"><b>${esc(g.name)}</b>${meta(money(sv) + " of " + money(tg), g.monthly ? money(g.monthly) + " a month" : "")}</div>${right}</div><div class="gbar"><div class="bar"><i style="width:${pc}%"></i></div></div></div></div>`;
-  }).join("")}</div><div class="hint">Swipe left to delete · Double tap to edit</div>`;
-  return h;
+    const when = g.tdate ? MN[Number(g.tdate.slice(5, 7)) - 1] + " " + g.tdate.slice(0, 4) : "";
+    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:10px 0"><div class="ch"><b>${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px">Goal reached!</span>' : ""}</b><button class="add" data-add>${PLUS}Add</button></div><div class="bar"><i style="width:${pc}%"></i></div>${meta(money(sv) + " saved", "Goal " + money(tg), when)}</div></div>`;
+  };
+  const sec = (lab, k) => { const g = goals.filter((x) => (x.kind || "g") === k).sort((a, b) => (a.name || "").localeCompare(b.name || "")); return g.length ? `<h2>${lab}</h2><div class="card">${g.map(row).join("")}</div>` : ""; };
+  return sec("This month", "m") + sec("Goals", "g") + sec("Travel", "t") + '<div class="hint">Swipe left to remove · Double tap to edit</div>';
 }
 
 function draw(root) {
@@ -152,10 +161,10 @@ function draw(root) {
 }
 const fabRun = () => (seg === "Bills" ? billForm() : seg === "Spending" ? spendForm() : goalForm());
 function syncFab() {
-  const w = $("fabwrap");
-  w.innerHTML = `<button class="btn fab" aria-label="${seg === "Bills" ? "New commitment" : seg === "Spending" ? "Log spending" : "New savings goal"}">${icon("plus")}</button>`;
-  w.firstChild.onclick = fabRun;
-  $("app").classList.add("has-fab");
+  const w = $("fabwrap"), hide = seg === "Spending" && month !== curYM();
+  w.innerHTML = hide ? "" : `<button class="btn fab" aria-label="${seg === "Bills" ? "New commitment" : seg === "Spending" ? "Log spending" : "New goal"}">${icon("plus")}</button>`;
+  if (!hide) w.firstChild.onclick = fabRun;
+  $("app").classList.toggle("has-fab", !hide);
 }
 
 /* ---- actions: bills ---- */
@@ -228,24 +237,20 @@ function billForm(b) {
 /* ---- actions: spending ---- */
 function spendForm(s) {
   const e = s || {}, edit = !!s;
-  const defDate = e.date || (month === curYM() ? today() : month + "-01");
   openSheet(`<h3>${edit ? "Edit spending" : "Log spending"}</h3>
-  ${field("Spending name", `<input class="in" id="s_n" maxlength="60" placeholder="Like Petrol or Parking" value="${esc(e.name || "")}">`)}
-  <div class="two">${field("Amount (RM)", `<input class="in" id="s_a" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.amount != null ? e.amount : ""}">`)}
-  ${field("Date", `<input class="in" id="s_d" type="date" value="${esc(defDate)}">`)}</div>
+  ${field("Amount (RM)", `<input class="in" id="s_a" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.amount != null ? e.amount : ""}">`)}
   ${field("Category", chips("s_c", CATS.map(([c]) => [c, c]), e.category || "Food"))}
+  ${field("Spending name", `<input class="in" id="s_n" maxlength="60" placeholder="Like Petrol or Parking" value="${esc(e.name || "")}">`)}
+  ${field("Detail (optional)", `<input class="in" id="s_t" maxlength="120" placeholder="Any extra note" value="${esc(e.detail || "")}">`)}
   ${field("Paid by", chips("s_p", [["akmal", "Akmal"], ["mawa", "Mawa"]], e.paidBy || myKey()))}
-  ${field("Detail (optional)", `<input class="in" id="s_t" maxlength="120" value="${esc(e.detail || "")}">`)}
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="s_save">Save</button></div>`);
   $("s_save").onclick = () => {
-    const name = $("s_n").value.trim(), amount = parseFloat($("s_a").value), date = $("s_d").value;
-    if (!name) { toast("Add a spending name"); return; }
+    const amount = parseFloat($("s_a").value), category = chipValue("s_c"), name = $("s_n").value.trim() || category;
     if (!(amount > 0) || amount > 1e7) { toast("Add the amount"); return; }
-    if (!date) { toast("Pick the date"); return; }
-    const data = { name, amount, date, category: chipValue("s_c"), paidBy: chipValue("s_p"), detail: $("s_t").value.trim() };
+    const data = { name, amount, category, paidBy: chipValue("s_p"), detail: $("s_t").value.trim() };
     closeSheet();
     if (edit) updateDoc(doc(db, "spending", s.id), data).then(() => toast("Spending updated")).catch(fail);
-    else addDoc(scol, { ...data, createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Spending saved")).catch(fail);
+    else addDoc(scol, { ...data, date: today(), createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Saved")).catch(fail);
   };
 }
 async function delSpend(id) {
@@ -256,28 +261,26 @@ async function delSpend(id) {
 /* ---- actions: savings ---- */
 function goalForm(g) {
   const e = g || {}, edit = !!g;
-  openSheet(`<h3>${edit ? "Edit goal" : "New savings goal"}</h3>
-  ${field("Goal name", `<input class="in" id="g_n" maxlength="60" placeholder="Like Umrah trip" value="${esc(e.name || "")}">`)}
+  openSheet(`<h3>${edit ? "Edit goal" : "New goal"}</h3>
+  ${field("Goal name", `<input class="in" id="g_n" maxlength="60" placeholder="Like New sofa" value="${esc(e.name || "")}">`)}
   <div class="two">${field("Target (RM)", `<input class="in" id="g_t" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.target != null ? e.target : ""}">`)}
-  ${field("Saved already (RM)", `<input class="in" id="g_s" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.saved != null ? e.saved : ""}">`)}</div>
-  ${field("Save each month (optional)", `<input class="in" id="g_m" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.monthly ? e.monthly : ""}">`)}
-  ${field("Icon", `<div class="igrid" id="g_i">${GICONS.map(([k, l]) => `<button type="button" class="ig ${k === (e.icon || "plane") ? "on" : ""}" data-k="${k}">${svg(k)}${l}</button>`).join("")}</div>`)}
+  ${field("Saved so far (RM)", `<input class="in" id="g_s" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.saved != null ? e.saved : ""}">`)}</div>
+  ${field("Target date (optional)", `<input class="in" id="g_d" type="date" value="${esc(e.tdate || "")}">`)}
+  ${field("Type", chips("g_k", [["m", "Monthly"], ["g", "Goal"], ["t", "Travel"]], e.kind || "g"))}
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="g_save">Save</button></div>`);
-  $("g_i").onclick = (ev) => { const k = ev.target.closest(".ig"); if (!k) return; [...$("g_i").children].forEach((x) => x.classList.remove("on")); k.classList.add("on"); };
   $("g_save").onclick = () => {
-    const name = $("g_n").value.trim(), target = parseFloat($("g_t").value), saved = parseFloat($("g_s").value) || 0, monthly = parseFloat($("g_m").value) || 0;
-    if (!name) { toast("Add a goal name"); return; }
+    const name = $("g_n").value.trim(), target = parseFloat($("g_t").value), saved = parseFloat($("g_s").value) || 0;
+    if (!name) { toast("Add a name first"); return; }
     if (!(target > 0) || target > 1e9) { toast("Add the target amount"); return; }
-    const on = $("g_i").querySelector(".on"), icn = on ? on.dataset.k : "star";
-    const data = { name, target, saved, monthly, icon: icn };
+    const data = { name, target, saved, tdate: $("g_d").value, kind: chipValue("g_k") };
     closeSheet();
     if (edit) updateDoc(doc(db, "savings", g.id), data).then(() => toast("Goal updated")).catch(fail);
-    else addDoc(gcol, { ...data, createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Goal saved")).catch(fail);
+    else addDoc(gcol, { ...data, createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Goal added")).catch(fail);
   };
 }
 function addMoney(id) {
   const g = goals.find((x) => x.id === id); if (!g) return;
-  openSheet(`<h3>Add to ${esc(g.name)}</h3><div class="meta">${money(g.saved || 0)} of ${money(g.target)}</div>
+  openSheet(`<h3>Add to savings</h3><div class="meta">${esc(g.name)}</div>
   <div style="margin-top:12px">${field("Amount (RM)", '<input class="in" id="m_a" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0">')}</div>
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="m_save">Add</button></div>`);
   $("m_save").onclick = () => {
@@ -302,6 +305,7 @@ function render(view) {
   const u1 = onSnapshot(bcol, (s) => { bills = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => toast("Could not load bills. Check your connection."));
   const u2 = onSnapshot(pcol, (s) => { pays = {}; s.docs.forEach((d) => { pays[d.id] = d.data(); }); redraw(); }, () => {});
   const u3 = onSnapshot(scol, (s) => { spend = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => toast("Could not load spending. Check your connection."));
+  const u5 = onSnapshot(doc(db, "settings", "app"), (s) => { lead = (s.exists() && s.data().lead) || 3; redraw(); }, () => {});
   const u4 = onSnapshot(gcol, (s) => { goals = s.docs.map((d) => ({ id: d.id, ...d.data() })); redraw(); }, () => toast("Could not load savings. Check your connection."));
   redraw();
   root.addEventListener("click", (e) => {
@@ -330,7 +334,7 @@ function render(view) {
       else { const g = goals.find((x) => x.id === id); if (g) goalForm(g); }
     }
   });
-  return () => { u1(); u2(); u3(); u4(); clearTimeout(tapTimer); };
+  return () => { u1(); u2(); u3(); u4(); u5(); clearTimeout(tapTimer); };
 }
 
 function jump(s, d) { if (s) seg = s; month = d && d.month ? d.month : curYM(); }
