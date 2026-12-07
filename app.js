@@ -1,4 +1,6 @@
 import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { startI18n } from "./i18n.js";
+import { refreshPush } from "./push.js";
 import { auth, ALLOWED, PEOPLE, personByEmail, $, esc, icon, today, daysBetween, getTheme, setTheme, chips, toast } from "./core.js";
 
 const START = "2026-09-06";
@@ -27,6 +29,7 @@ $("signin").addEventListener("click", async () => {
 });
 
 let started = false;
+startI18n();
 onAuthStateChanged(auth, async (user) => {
   if (!user) { started = false; if (cleanup) { cleanup(); cleanup = null; } show("login"); return; }
   const email = (user.email || "").toLowerCase();
@@ -35,7 +38,7 @@ onAuthStateChanged(auth, async (user) => {
   }
   if (started) return; started = true;
   for (const k of ["tasks", "plans", "bills", "more", "home"]) { try { mods[k] = (await import("./" + k + ".js")).default; } catch (e) { /* not built yet */ } }
-  buildNav(); go(tab); show("app");
+  buildNav(); go(tab); show("app"); refreshPush();
 });
 
 function buildNav() {
