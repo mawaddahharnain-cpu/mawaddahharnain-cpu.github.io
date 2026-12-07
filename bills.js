@@ -44,7 +44,7 @@ if (!document.getElementById("bills-css2")) {
   const s2 = document.createElement("style"); s2.id = "bills-css2";
   s2.textContent = `.donut{display:flex;align-items:center;gap:16px}.donut>svg{width:120px;height:120px;flex:none;transform:rotate(-90deg);stroke-width:6}
 .lg{font-size:13px;color:var(--mu)}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px}
-.add{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--tint);color:var(--ac);border-radius:999px;padding:5px 12px 5px 8px;font:700 13px 'DM Sans',sans-serif;flex:none}.add svg{width:16px;height:16px;stroke-width:2}
+.add{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--tint);color:var(--ac);border-radius:999px;padding:8px;font:700 13px 'DM Sans',sans-serif;flex:none;width:34px;height:34px;justify-content:center}.add svg{width:18px;height:18px;stroke-width:2.2}.bar.po i{background:#6b7bea}.pnum{flex:none;width:22px;height:22px;border-radius:50%;background:var(--hl);color:var(--mu);font-size:12px;font-weight:700;display:inline-grid;place-items:center;margin-right:8px}.pnum.n1{background:var(--ac);color:#fff}
 .swc .ch{gap:8px}`;
   document.head.appendChild(s2);
 }
@@ -145,13 +145,23 @@ function spendingHtml() {
 /* ---- drawing: savings ---- */
 function savingsHtml() {
   if (!goals.length) return '<div class="card"><p class="muted">No savings goals yet. Tap the + button to start one.</p></div>';
+  const AB = `<button class="add" data-add aria-label="Add money">${PLUS}</button>`;
+  const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
+  const byAdded = (a, b) => (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 1e15) - (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 1e15);
   const row = (g) => {
     const sv = Number(g.saved || 0), tg = Number(g.target || 0), done = tg > 0 && sv >= tg, pc = tg ? Math.min(100, (sv / tg) * 100) : 0;
     const when = g.tdate ? MN[Number(g.tdate.slice(5, 7)) - 1] + " " + g.tdate.slice(0, 4) : "";
-    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:10px 0"><div class="ch"><b>${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px">Goal reached!</span>' : ""}</b><button class="add" data-add>${PLUS}Add</button></div><div class="bar"><i style="width:${pc}%"></i></div>${meta(money(sv) + " saved", "Goal " + money(tg), when)}</div></div>`;
+    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:10px 0"><div class="ch"><b>${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px">Goal reached!</span>' : ""}</b>${AB}</div><div class="bar"><i style="width:${pc}%"></i></div>${meta(money(sv) + " saved", "Goal " + money(tg), when)}</div></div>`;
   };
-  const sec = (lab, k) => { const g = goals.filter((x) => (x.kind || "g") === k).sort((a, b) => (a.name || "").localeCompare(b.name || "")); return g.length ? `<h2>${lab}</h2><div class="card">${g.map(row).join("")}</div>` : ""; };
-  return sec("This month", "m") + sec("Goals", "g") + sec("Travel", "t") + '<div class="hint">Swipe left to remove · Double tap to edit</div>';
+  let n = 0;
+  const prow = (g) => {
+    const sv = Number(g.saved || 0), tg = Number(g.target || 0), done = tg > 0 && sv >= tg, pc = tg ? Math.min(100, (sv / tg) * 100) : 0;
+    const num = done ? "" : `<span class="pnum ${n === 0 ? "n1" : ""}">${++n}</span>`;
+    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:10px 0"><div class="ch"><b style="display:flex;align-items:center">${num}${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px;margin-left:8px">Paid off</span>' : ""}</b>${AB}</div><div class="bar po"><i style="width:${pc}%"></i></div>${meta("Paid " + money(sv) + " of " + money(tg), done ? "" : money(Math.max(0, tg - sv)) + " left", "No date yet")}</div></div>`;
+  };
+  const sv = goals.filter((x) => x.kind !== "p").sort(byName), po = goals.filter((x) => x.kind === "p").sort(byAdded);
+  const open = po.filter((g) => !(Number(g.target) > 0 && Number(g.saved || 0) >= Number(g.target))), fin = po.filter((g) => !open.includes(g));
+  return (sv.length ? `<h2>Saving up</h2><div class="card">${sv.map(row).join("")}</div>` : "") + (po.length ? `<h2>To pay off</h2><div class="card">${open.concat(fin).map(prow).join("")}</div>` : "") + '<div class="hint">Swipe left to remove · Double tap to edit</div>';
 }
 
 function draw(root) {
@@ -199,10 +209,10 @@ function billForm(b) {
   const e = b || {}, edit = !!b, paidNow = edit && !!payOf(b, curYM());
   const dayOpts = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${e.day === i + 1 ? "selected" : ""}>${i + 1}</option>`).join("");
   openSheet(`<h3>${edit ? "Edit bill" : "New commitment"}</h3>
-  ${field("Name", `<input class="in" id="b_n" maxlength="60" placeholder="Like Wifi or Car loan" value="${esc(e.name || "")}">`)}
-  <div class="two">${field("Amount (RM)", `<input class="in" id="b_a" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${edit ? amountIn(b, curYM()) : ""}">`)}
+  ${field("Name", `<input class="in" id="b_n" maxlength="60" value="${esc(e.name || "")}">`)}
+  <div class="two">${field("Amount (RM)", `<input class="in" id="b_a" type="number" inputmode="decimal" step="0.01" min="0" value="${edit ? amountIn(b, curYM()) : ""}">`)}
   ${edit ? field("Due on day", `<select class="in" id="b_day">${dayOpts}</select>`) : field("First due date", '<input class="in" id="b_d" type="date">')}</div>
-  ${edit ? field("New amount starts", chips("b_when", [["this", "This month"], ["next", "Next month"]], paidNow ? "next" : "this")) + `<div class="meta" style="margin:-6px 0 14px">${paidNow ? "Already paid this month, so a new amount starts next month. " : ""}Past months keep the amount you paid then.</div>` : ""}
+  ${edit ? field("New amount starts", chips("b_when", [["this", "This month"], ["next", "Next month"]], paidNow ? "next" : "this")) : ""}
   ${field("Whose is it?", chips("b_o", [["akmal", "Akmal"], ["mawa", "Mawa"], ["both", "Both"]], e.owner || "both"))}
   ${field("Icon", `<div class="igrid" id="b_i">${ICONS.map(([k, l]) => `<button type="button" class="ig ${k === (e.icon || "home") ? "on" : ""}" data-k="${k}">${svg(k)}${l}</button>`).join("")}</div>`)}
   ${edit ? "" : field("Repeat", chips("b_r", [["once", "Once"], ["monthly", "Monthly"], ["yearly", "Yearly"]], "monthly")) + field("Repeat for", '<select class="in" id="b_e"><option value="0">No end</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option><option value="24">24 months</option></select>')}
@@ -238,10 +248,10 @@ function billForm(b) {
 function spendForm(s) {
   const e = s || {}, edit = !!s;
   openSheet(`<h3>${edit ? "Edit spending" : "Log spending"}</h3>
-  ${field("Amount (RM)", `<input class="in" id="s_a" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.amount != null ? e.amount : ""}">`)}
+  ${field("Amount (RM)", `<input class="in" id="s_a" type="number" inputmode="decimal" step="0.01" min="0" value="${e.amount != null ? e.amount : ""}">`)}
   ${field("Category", chips("s_c", CATS.map(([c]) => [c, c]), e.category || "Food"))}
-  ${field("Spending name", `<input class="in" id="s_n" maxlength="60" placeholder="Like Petrol or Parking" value="${esc(e.name || "")}">`)}
-  ${field("Detail (optional)", `<input class="in" id="s_t" maxlength="120" placeholder="Any extra note" value="${esc(e.detail || "")}">`)}
+  ${field("Spending name", `<input class="in" id="s_n" maxlength="60" value="${esc(e.name || "")}">`)}
+  ${field("Detail (optional)", `<input class="in" id="s_t" maxlength="120" value="${esc(e.detail || "")}">`)}
   ${field("Paid by", chips("s_p", [["akmal", "Akmal"], ["mawa", "Mawa"]], e.paidBy || myKey()))}
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="s_save">Save</button></div>`);
   $("s_save").onclick = () => {
@@ -262,17 +272,26 @@ async function delSpend(id) {
 function goalForm(g) {
   const e = g || {}, edit = !!g;
   openSheet(`<h3>${edit ? "Edit goal" : "New goal"}</h3>
-  ${field("Goal name", `<input class="in" id="g_n" maxlength="60" placeholder="Like New sofa" value="${esc(e.name || "")}">`)}
-  <div class="two">${field("Target (RM)", `<input class="in" id="g_t" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.target != null ? e.target : ""}">`)}
-  ${field("Saved so far (RM)", `<input class="in" id="g_s" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${e.saved != null ? e.saved : ""}">`)}</div>
-  ${field("Target date (optional)", `<input class="in" id="g_d" type="date" value="${esc(e.tdate || "")}">`)}
-  ${field("Type", chips("g_k", [["m", "Monthly"], ["g", "Goal"], ["t", "Travel"]], e.kind || "g"))}
+  ${field("Type", chips("g_k", [["g", "Save up"], ["p", "Pay off"]], e.kind === "p" ? "p" : "g"))}
+  ${field("Name", `<input class="in" id="g_n" maxlength="60" value="${esc(e.name || "")}">`)}
+  <div class="two">${field("Amount (RM)", `<input class="in" id="g_t" type="number" inputmode="decimal" step="0.01" min="0" value="${e.target != null ? e.target : ""}">`)}
+  ${field("So far (RM)", `<input class="in" id="g_s" type="number" inputmode="decimal" step="0.01" min="0" value="${e.saved != null ? e.saved : ""}">`)}</div>
+  ${field("Date (optional)", `<input class="in" id="g_d" type="date" value="${esc(e.tdate || "")}">`)}
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="g_save">Save</button></div>`);
   $("g_save").onclick = () => {
-    const name = $("g_n").value.trim(), target = parseFloat($("g_t").value), saved = parseFloat($("g_s").value) || 0;
+    const name = $("g_n").value.trim(), target = parseFloat($("g_t").value), saved = parseFloat($("g_s").value) || 0, date = $("g_d").value, pay = chipValue("g_k") === "p";
     if (!name) { toast("Add a name first"); return; }
-    if (!(target > 0) || target > 1e9) { toast("Add the target amount"); return; }
-    const data = { name, target, saved, tdate: $("g_d").value, kind: chipValue("g_k") };
+    if (!(target > 0) || target > 1e9) { toast("Add the amount"); return; }
+    if (pay && date) {
+      const left = target - saved; if (!(left > 0)) { toast("Already paid off"); return; }
+      const start = date.slice(0, 7);
+      closeSheet();
+      addDoc(bcol, { name, owner: "both", icon: "star", note: "", repeat: "once", start, day: parseInt(date.slice(8), 10), end: "", stoppedFrom: "", amounts: [{ from: start, amount: left }], createdBy: myKey(), createdAt: serverTimestamp() })
+        .then(() => (edit ? deleteDoc(doc(db, "savings", g.id)) : null)).then(() => toast("Moved to Bills")).catch(fail);
+      return;
+    }
+    const kind = pay ? "p" : e.kind && e.kind !== "p" ? e.kind : "g";
+    const data = { name, target, saved, tdate: pay ? "" : date, kind };
     closeSheet();
     if (edit) updateDoc(doc(db, "savings", g.id), data).then(() => toast("Goal updated")).catch(fail);
     else addDoc(gcol, { ...data, createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Goal added")).catch(fail);
@@ -280,15 +299,15 @@ function goalForm(g) {
 }
 function addMoney(id) {
   const g = goals.find((x) => x.id === id); if (!g) return;
-  openSheet(`<h3>Add to savings</h3><div class="meta">${esc(g.name)}</div>
-  <div style="margin-top:12px">${field("Amount (RM)", '<input class="in" id="m_a" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0">')}</div>
+  openSheet(`<h3>${g.kind === "p" ? "Add payment" : "Add to savings"}</h3><div class="meta">${esc(g.name)}</div>
+  <div style="margin-top:12px">${field("Amount (RM)", '<input class="in" id="m_a" type="number" inputmode="decimal" step="0.01" min="0">')}</div>
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="m_save">Add</button></div>`);
   $("m_save").onclick = () => {
     const a = parseFloat($("m_a").value);
     if (!(a > 0) || a > 1e9) { toast("Add the amount"); return; }
     const reached = Number(g.saved || 0) < Number(g.target) && Number(g.saved || 0) + a >= Number(g.target);
     closeSheet();
-    updateDoc(doc(db, "savings", id), { saved: increment(a) }).then(() => toast(reached ? "Goal reached!" : "Money added")).catch(fail);
+    updateDoc(doc(db, "savings", id), { saved: increment(a) }).then(() => toast(reached ? (g.kind === "p" ? "Paid off" : "Goal reached!") : "Money added")).catch(fail);
   };
 }
 async function delGoal(id) {
