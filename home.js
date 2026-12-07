@@ -1,3 +1,4 @@
+import { pickPhoto } from "./photo.js";
 import { collection, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { db, PEOPLE, myKey, $, esc, meta, icon, today, iso, parse, dayLabel, daysBetween, toast } from "./core.js";
 import tasks from "./tasks.js";
@@ -69,19 +70,6 @@ const greet = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ?
 const go = (d) => window.dispatchEvent(new CustomEvent("nav", { detail: d }));
 const fail = () => toast("Could not save. Check your connection.");
 
-function compress(file, max) {
-  return new Promise((res, rej) => {
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => {
-      const s = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = max;
-      c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, max, max);
-      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.82));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("bad image")); };
-    img.src = url;
-  });
-}
-
 function mount(view) {
   const td = today();
   view.innerHTML = `<header class="hdr"><div class="gt">${greet()}</div><h1 class="nm" aria-label="Akmal &amp; Mawaddah">${NAMES_SVG}</h1></header>
@@ -98,12 +86,7 @@ function mount(view) {
 
   /* photo (small pictures are kept inside the database, so no extra storage is needed) */
   const drawHero = () => { $("hph").innerHTML = photo ? `<img alt="Wedding photo" src="${photo}">` : icon("cam"); };
-  const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/*";
-  fi.onchange = async () => {
-    const f = fi.files[0]; fi.value = ""; if (!f) return;
-    try { const data = await compress(f, 480); await setDoc(doc(db, "photos", "wedding"), { data, by: myKey(), at: serverTimestamp() }); toast("Photo saved"); } catch (e) { fail(); }
-  };
-  $("hph").onclick = () => fi.click();
+  $("hph").onclick = () => pickPhoto("wedding");
   offs.push(onSnapshot(doc(db, "photos", "wedding"), (s) => { photo = s.exists() ? s.data().data || "" : ""; drawHero(); }, () => {}));
   drawHero();
 
