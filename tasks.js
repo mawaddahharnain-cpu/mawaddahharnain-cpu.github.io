@@ -63,13 +63,14 @@ const ms = (t) => (t && t.toMillis ? t.toMillis() : Date.now());
 function sectionOf(t, td) { if (t.done) return "done"; if (!t.due || t.due === td) return "today"; return t.due < td ? "over" : "soon"; }
 function nextDue(from, rep) { return rep === "daily" ? addDays(from, 1) : rep === "weekly" ? addDays(from, 7) : addMonths(from, 1); }
 
+const WAVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V6a2 2 0 014 0v5M11 11V4a2 2 0 014 0v7M15 11V7a2 2 0 014 0v6a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2-4a2 2 0 013-2l2 2"/></svg>';
 function rowHtml(t, td) {
   const done = !!t.done, rep = t.rep && t.rep !== "once";
   const who = PEOPLE[t.who] ? PEOPLE[t.who].name : "";
   const due = t.due ? (t.due === td ? "Today" : dayLabel(t.due)) : "";
   const by = done && PEOPLE[t.doneBy] ? "Done by " + PEOPLE[t.doneBy].name : "";
   const bill = t.isBill ? "Bill · " + money(t.amount) : "";
-  return `<div class="swc" data-id="${esc(t.id)}"><div class="row ${done ? "done-t" : ""}"><button class="chk ${rep ? "rep" : ""} ${done ? "done" : ""}" data-tick aria-label="${done ? "Mark as not done" : "Mark as done"}">${icon("tick")}</button><div class="t"><b>${esc(t.t)}</b>${meta(who, due, bill, rep ? cap(t.rep) : "", by.replace("Done by", t.isBill ? "Paid by" : "Done by"))}${t.note ? `<div class="meta note">${esc(t.note)}</div>` : ""}</div></div></div>`;
+  return `<div class="swc" data-id="${esc(t.id)}"><div class="row ${done ? "done-t" : ""}"><button class="chk ${rep ? "rep" : ""} ${done ? "done" : ""}" data-tick aria-label="${done ? "Mark as not done" : "Mark as done"}">${icon("tick")}</button><div class="t"><b>${esc(t.t)}</b>${meta(who, due, bill, rep ? cap(t.rep) : "", by.replace("Done by", t.isBill ? "Paid by" : "Done by"))}${t.note ? `<div class="meta note">${esc(t.note)}</div>` : ""}</div>${t.isBill ? '<button class="pill" style="padding:5px 12px;font-size:12px" data-gobill>Bills ›</button>' : done ? "" : `<button class="ico" data-nudge aria-label="Nudge">${WAVE}</button>`}</div></div>`;
 }
 
 function groups() {
@@ -92,7 +93,12 @@ function draw(el) {
 
 function bind(root) {
   if (root.dataset.bound) return; root.dataset.bound = "1";
-  root.addEventListener("click", (e) => { const b = e.target.closest("[data-tick]"); if (!b) return; const r = b.closest(".swc"); if (r) tick(r.dataset.id); });
+  root.addEventListener("click", (e) => {
+    if (e.target.closest("[data-gobill]")) { window.dispatchEvent(new CustomEvent("nav", { detail: { tab: "bills", seg: "Bills" } })); return; }
+    const nb = e.target.closest("[data-nudge]");
+    if (nb) { const r = nb.closest(".swc"), t = r && items.find((x) => x.id === r.dataset.id); if (t) addDoc(collection(db, "nudges"), { taskId: t.id, task: t.t, from: myKey(), to: myKey() === "akmal" ? "mawa" : "akmal", at: serverTimestamp() }).then(() => toast("Nudge sent")).catch(fail); return; }
+    const b = e.target.closest("[data-tick]"); if (!b) return; const r = b.closest(".swc"); if (r) tick(r.dataset.id);
+  });
   root.addEventListener("toggle", (e) => { const g = e.target.dataset && e.target.dataset.g; if (g) openState[g] = e.target.open; }, true);
   gestures(root, { del: remove, edit: (id) => { if (id.startsWith("bill|")) { toast("Edit amount and details in Bills"); return; } const t = items.find((x) => x.id === id); if (t) form(t); } });
 }
