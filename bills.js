@@ -1,4 +1,4 @@
-import { collection, addDoc, updateDoc, setDoc, deleteDoc, doc, onSnapshot, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { collection, addDoc, updateDoc, setDoc, deleteDoc, doc, onSnapshot, serverTimestamp, increment, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { db, myKey, esc, meta, icon, today, openSheet, closeSheet, confirmBox, toast, gestures, field, chips, chipValue, $ } from "./core.js";
 
 const bcol = collection(db, "bills"), pcol = collection(db, "payments"), scol = collection(db, "spending"), gcol = collection(db, "savings");
@@ -18,7 +18,7 @@ const OC = { akmal: "var(--hb)", mawa: "var(--ac)", both: "var(--bo)" };
 const OW = { akmal: "Akmal’s", mawa: "Mawa’s", both: "Shared" };
 const OWN = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
 const REP = { monthly: "Monthly", yearly: "Yearly", once: "Once" };
-const CATS = [["Food", "#e0608f"], ["Household", "#6b7bea"], ["Bills", "#f7b2e6"], ["Transport", "#cdb8ff"]];
+const CATS = [["Food", "#e0608f"], ["Household", "#6b7bea"], ["Bills", "#f7b2e6"], ["Transport", "#cdb8ff"], ["Care", "#7fd1b9"]];
 const CASH = '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5C10 8.5 14 8.3 14.5 10s-5 2.3-5 4 4.5 1.7 5-.2"/>';
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
@@ -34,7 +34,13 @@ const IC = {
   food: '<path d="M7 3v7M10 3v7M7 10a1.5 1.5 0 003 0M8.5 10v11M17 3c-2 2-3 5-3 8h3v10"/>',
   cart: '<path d="M3 4h2l2.5 11h10L20 7H6.5"/><circle cx="9" cy="19" r="1"/><circle cx="17" cy="19" r="1"/>',
   plane: '<path d="M21 3L3 11l6 2 2 6z"/><path d="M9 13L21 3"/>',
-  gift: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 13h18M12 8c-3-5-7-2-4 0M12 8c3-5 7-2 4 0"/>'
+  gift: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 13h18M12 8c-3-5-7-2-4 0M12 8c3-5 7-2 4 0"/>',
+  bed: '<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/>',
+  train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l2-4M16 21l-2-4"/><circle cx="9" cy="14" r=".6"/><circle cx="15" cy="14" r=".6"/>',
+  pin: '<path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',
+  chev: '<path d="M6 9l6 6 6-6"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'
 };
 const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n] || IC.star}</svg>`;
 const ICONS = [["home", "Home"], ["car", "Car"], ["wifi", "Internet"], ["shield", "Insurance"], ["bolt", "Electric"], ["phone", "Phone"], ["loan", "Loan"], ["star", "Other"]];
@@ -45,7 +51,21 @@ if (!document.getElementById("bills-css2")) {
   s2.textContent = `.donut{display:flex;align-items:center;gap:16px}.donut>svg{width:120px;height:120px;flex:none;transform:rotate(-90deg);stroke-width:6}
 .lg{font-size:13px;color:var(--mu)}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px}
 .add{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--tint);color:var(--ac);border-radius:999px;padding:8px;font:700 13px 'DM Sans',sans-serif;flex:none;width:34px;height:34px;justify-content:center}.add svg{width:18px;height:18px;stroke-width:2.2}.bar.po i{background:#6b7bea}.pnum{flex:none;width:22px;height:22px;border-radius:50%;background:var(--hl);color:var(--mu);font-size:12px;font-weight:700;display:inline-grid;place-items:center;margin-right:8px}.pnum.n1{background:var(--ac);color:#fff}
-.swc .ch{gap:8px}`;
+.swc .ch{gap:8px}
+.ch .acts2{display:flex;gap:8px;align-items:center}.add.ghost{background:var(--hl);color:var(--mu)}
+.shb{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:2px 0;color:var(--mu);font:500 14px 'DM Sans',sans-serif}
+.shb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}.shb.o svg{transform:rotate(180deg)}
+.fold{display:none}.fold.on{display:block}
+.hrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--hl)}.hrow .t{flex:1;min-width:0}
+.xb{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--mu);display:grid;place-items:center}.xb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tcard{border:1px solid var(--cb);border-radius:16px;padding:10px 12px;margin:10px 0}
+.trh{display:flex;align-items:center;gap:12px}.trh .t{flex:1;min-width:0}
+.tic,.bi{flex:none;width:36px;height:36px;border-radius:50%;background:var(--tint);color:var(--ac);display:grid;place-items:center}.bi{width:30px;height:30px}
+.tic svg,.bi svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.bi svg{width:16px;height:16px}
+.tleft{text-align:right;color:var(--ac)}.tleft b{display:block;font:600 26px Fraunces,serif;line-height:1}.tleft span{font-size:12px;color:var(--mu)}
+.dtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:6px}.dtabs button{flex:none;border:1px solid var(--cb);background:none;color:var(--tx);border-radius:12px;padding:8px 14px;font:500 13px 'DM Sans',sans-serif}.dtabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.stp{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--hl)}.stp .tm{flex:none;width:62px;font-size:12px;color:var(--mu)}.stp .t{flex:1;min-width:0}
+.tpick{display:flex;gap:8px;flex-wrap:wrap}.tpick button{width:42px;height:42px;border-radius:50%;border:0;background:var(--hl);color:var(--mu);display:grid;place-items:center}.tpick button.on{background:var(--tint);color:var(--ac);outline:2px solid var(--ac)}.tpick svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}`;
   document.head.appendChild(s2);
 }
 if (!document.getElementById("bills-css")) {
@@ -145,19 +165,20 @@ function spendingHtml() {
 /* ---- drawing: savings ---- */
 function savingsHtml() {
   if (!goals.length) return '<div class="card"><p class="muted">No savings goals yet. Tap the + button to start one.</p></div>';
-  const AB = `<button class="add" data-add aria-label="Add money">${PLUS}</button>`;
+  const AB0 = `<button class="add" data-add aria-label="Add money">${PLUS}</button>`;
+  const AB = (g) => (g.kind === "t" ? `<span class="acts2"><button class="add ghost" data-trip aria-label="Itinerary">${svg("map")}</button>${AB0}</span>` : AB0);
   const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
   const byAdded = (a, b) => (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 1e15) - (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 1e15);
   const row = (g) => {
     const sv = Number(g.saved || 0), tg = Number(g.target || 0), done = tg > 0 && sv >= tg, pc = tg ? Math.min(100, (sv / tg) * 100) : 0;
     const when = g.tdate ? MN[Number(g.tdate.slice(5, 7)) - 1] + " " + g.tdate.slice(0, 4) : "";
-    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:10px 0"><div class="ch"><b>${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px">Goal reached!</span>' : ""}</b>${AB}</div><div class="bar"><i style="width:${pc}%"></i></div>${meta(money(sv) + " saved", "Goal " + money(tg), when)}</div></div>`;
+    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:10px 0"><div class="ch"><b>${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px">Goal reached!</span>' : ""}</b>${AB(g)}</div><div class="bar"><i style="width:${pc}%"></i></div>${meta(money(sv) + " saved", "Goal " + money(tg), when)}</div></div>`;
   };
   let n = 0;
   const prow = (g) => {
     const sv = Number(g.saved || 0), tg = Number(g.target || 0), done = tg > 0 && sv >= tg, pc = tg ? Math.min(100, (sv / tg) * 100) : 0;
     const num = done ? "" : `<span class="pnum ${n === 0 ? "n1" : ""}">${++n}</span>`;
-    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:10px 0"><div class="ch"><b style="display:flex;align-items:center">${num}${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px;margin-left:8px">Paid off</span>' : ""}</b>${AB}</div><div class="bar po"><i style="width:${pc}%"></i></div>${meta("Paid " + money(sv) + " of " + money(tg), done ? "" : money(Math.max(0, tg - sv)) + " left", "No date yet")}</div></div>`;
+    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:10px 0"><div class="ch"><b style="display:flex;align-items:center">${num}${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px;margin-left:8px">Paid off</span>' : ""}</b>${AB(g)}</div><div class="bar po"><i style="width:${pc}%"></i></div>${meta("Paid " + money(sv) + " of " + money(tg), done ? "" : money(Math.max(0, tg - sv)) + " left", "No date yet")}</div></div>`;
   };
   const sv = goals.filter((x) => x.kind !== "p").sort(byName), po = goals.filter((x) => x.kind === "p").sort(byAdded);
   const open = po.filter((g) => !(Number(g.target) > 0 && Number(g.saved || 0) >= Number(g.target))), fin = po.filter((g) => !open.includes(g));
@@ -270,16 +291,19 @@ async function delSpend(id) {
 
 /* ---- actions: savings ---- */
 function goalForm(g) {
-  const e = g || {}, edit = !!g;
+  const e = g || {}, edit = !!g, k0 = e.kind === "p" ? "p" : e.kind === "t" ? "t" : "g";
   openSheet(`<h3>${edit ? "Edit goal" : "New goal"}</h3>
-  ${field("Type", chips("g_k", [["g", "Save up"], ["p", "Pay off"]], e.kind === "p" ? "p" : "g"))}
+  ${field("Type", chips("g_k", [["g", "Save up"], ["t", "Trip"], ["p", "Pay off"]], k0))}
   ${field("Name", `<input class="in" id="g_n" maxlength="60" value="${esc(e.name || "")}">`)}
   <div class="two">${field("Amount (RM)", `<input class="in" id="g_t" type="number" inputmode="decimal" step="0.01" min="0" value="${e.target != null ? e.target : ""}">`)}
   ${field("So far (RM)", `<input class="in" id="g_s" type="number" inputmode="decimal" step="0.01" min="0" value="${e.saved != null ? e.saved : ""}">`)}</div>
   ${field("Date (optional)", `<input class="in" id="g_d" type="date" value="${esc(e.tdate || "")}">`)}
+  <div id="g_endw">${field("End date (optional)", `<input class="in" id="g_e" type="date" value="${esc(e.tend || "")}">`)}</div>
   <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="g_save">Save</button></div>`);
+  const sync = () => { $("g_endw").style.display = chipValue("g_k") === "t" ? "" : "none"; };
+  sync(); $("g_k").addEventListener("click", () => setTimeout(sync, 0));
   $("g_save").onclick = () => {
-    const name = $("g_n").value.trim(), target = parseFloat($("g_t").value), saved = parseFloat($("g_s").value) || 0, date = $("g_d").value, pay = chipValue("g_k") === "p";
+    const name = $("g_n").value.trim(), target = parseFloat($("g_t").value), saved = parseFloat($("g_s").value) || 0, date = $("g_d").value, ck = chipValue("g_k"), pay = ck === "p", trip = ck === "t";
     if (!name) { toast("Add a name first"); return; }
     if (!(target > 0) || target > 1e9) { toast("Add the amount"); return; }
     if (pay && date) {
@@ -290,24 +314,120 @@ function goalForm(g) {
         .then(() => (edit ? deleteDoc(doc(db, "savings", g.id)) : null)).then(() => toast("Moved to Bills")).catch(fail);
       return;
     }
-    const kind = pay ? "p" : e.kind && e.kind !== "p" ? e.kind : "g";
-    const data = { name, target, saved, tdate: pay ? "" : date, kind };
+    const kind = pay ? "p" : trip ? "t" : e.kind && e.kind !== "p" && e.kind !== "t" ? e.kind : "g";
+    let tend = trip ? $("g_e").value : "";
+    if (tend && date && tend < date) tend = date;
+    const data = { name, target, saved, tdate: pay ? "" : date, tend, kind };
     closeSheet();
     if (edit) updateDoc(doc(db, "savings", g.id), data).then(() => toast("Goal updated")).catch(fail);
     else addDoc(gcol, { ...data, createdBy: myKey(), createdAt: serverTimestamp() }).then(() => toast("Goal added")).catch(fail);
   };
 }
+const longDate = (iso) => `${dueLabel(iso)} ${iso.slice(0, 4)}`;
 function addMoney(id) {
   const g = goals.find((x) => x.id === id); if (!g) return;
-  openSheet(`<h3>${g.kind === "p" ? "Add payment" : "Add to savings"}</h3><div class="meta">${esc(g.name)}</div>
-  <div style="margin-top:12px">${field("Amount (RM)", '<input class="in" id="m_a" type="number" inputmode="decimal" step="0.01" min="0">')}</div>
-  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="m_save">Add</button></div>`);
+  const po = g.kind === "p", sv = Number(g.saved || 0);
+  const log = (g.log || []).slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : a.k < b.k ? 1 : -1));
+  const early = Math.round((sv - log.reduce((s, x) => s + Number(x.a || 0), 0)) * 100) / 100;
+  const hist = log.map((x) => `<div class="hrow"><div class="t"><b>${esc(OWN[x.by] || "")}</b>${meta(longDate(x.d))}</div><b>${money(x.a)}</b><button class="xb" data-undo="${esc(x.k)}" aria-label="Undo">${svg("trash")}</button></div>`).join("") +
+    (early > 0 ? `<div class="hrow"><div class="t"><b>Earlier</b></div><b>${money(early)}</b></div>` : "");
+  openSheet(`<h3>${po ? "Add payment" : "Add to savings"}</h3><div class="meta">${esc(g.name)}</div>
+  <div style="margin-top:12px">${field("Amount (RM)", '<input class="in" id="m_a" type="number" inputmode="decimal" step="0.01" min="0">')}
+  <div class="two">${field("Date", `<input class="in" id="m_d" type="date" value="${today()}">`)}${field("Who", chips("m_w", [["akmal", "Akmal"], ["mawa", "Mawa"]], myKey()))}</div></div>
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="m_save">Add</button></div>
+  <div class="tcard"><button class="shb" id="m_h" aria-label="Payments"><b style="color:var(--tx)">${money(sv)} ${po ? "paid" : "saved"}</b>${svg("chev")}</button><div class="fold" id="m_hl">${hist || '<p class="muted">Nothing yet.</p>'}</div></div>`);
+  $("m_h").onclick = () => { $("m_h").classList.toggle("o"); $("m_hl").classList.toggle("on"); };
   $("m_save").onclick = () => {
-    const a = parseFloat($("m_a").value);
+    const a = parseFloat($("m_a").value), d = $("m_d").value || today(), by = chipValue("m_w") || myKey();
     if (!(a > 0) || a > 1e9) { toast("Add the amount"); return; }
-    const reached = Number(g.saved || 0) < Number(g.target) && Number(g.saved || 0) + a >= Number(g.target);
+    const k = Date.now().toString(36), reached = sv < Number(g.target) && sv + a >= Number(g.target);
     closeSheet();
-    updateDoc(doc(db, "savings", id), { saved: increment(a) }).then(() => toast(reached ? (g.kind === "p" ? "Paid off" : "Goal reached!") : "Money added")).catch(fail);
+    const ops = [updateDoc(doc(db, "savings", id), { saved: increment(a), log: arrayUnion({ k, d, by, a }) })];
+    if (po) ops.push(setDoc(doc(db, "spending", "pay_" + id + "_" + k), { name: g.name, amount: a, category: "Bills", paidBy: by, detail: "Payment", date: d, src: "pay", createdBy: myKey(), createdAt: serverTimestamp() }));
+    Promise.all(ops).then(() => toast(reached ? (po ? "Paid off" : "Goal reached!") : "Money added")).catch(fail);
+  };
+  $("sheet").querySelectorAll("[data-undo]").forEach((b) => {
+    b.onclick = async () => {
+      const x = (g.log || []).find((l) => l.k === b.dataset.undo); if (!x) return;
+      if (await confirmBox({ title: "Undo this payment?", msg: `${money(x.a)} on ${longDate(x.d)} will be removed.`, ok: "Yes, undo", cancel: "Keep it" })) {
+        closeSheet();
+        Promise.all([updateDoc(doc(db, "savings", id), { saved: increment(-Number(x.a)), log: arrayRemove(x) }), deleteDoc(doc(db, "spending", "pay_" + id + "_" + x.k))]).then(() => toast("Removed")).catch(fail);
+      }
+    };
+  });
+}
+
+/* ---- trip itinerary (a Trip goal) ---- */
+const TI = { go: ["plane", "Flight"], ret: ["plane", "Return"], hotel: ["bed", "Hotel"], card: ["train", "Travel card"], other: ["pin", "Other"] };
+const dayDiff = (iso) => Math.round((new Date(iso + "T00:00:00") - new Date(today() + "T00:00:00")) / 864e5);
+const time12 = (hm) => { if (!hm) return ""; const [h, m] = hm.split(":").map(Number); return `${h % 12 || 12}:${pad(m)} ${h < 12 ? "AM" : "PM"}`; };
+const rangeLabel = (g) => (!g.tdate ? "" : g.tend && g.tend !== g.tdate ? `${dueLabel(g.tdate)} to ${longDate(g.tend)}` : longDate(g.tdate));
+const tripDaysN = (g) => (g.tdate && g.tend && g.tend >= g.tdate ? Math.min(30, Math.round((new Date(g.tend) - new Date(g.tdate)) / 864e5) + 1) : 1);
+const cloneTrip = (g) => { const t = g.trip || {}; return { bk: (t.bk || []).map((b) => ({ ...b })), days: (t.days || []).map((d) => ({ stops: (d.stops || []).map((s) => ({ ...s })) })) }; };
+function writeTrip(g, t) { g.trip = t; return updateDoc(doc(db, "savings", g.id), { trip: t }).catch(fail); }
+function bookSpend(g, b) {
+  if (!(Number(b.cost) > 0)) return;
+  const ref = doc(db, "spending", "trip_" + g.id + "_" + b.id);
+  if (b.done) setDoc(ref, { name: b.name || TI[b.k][1], amount: Number(b.cost), category: b.k === "hotel" || b.k === "other" ? "Household" : "Transport", paidBy: myKey(), detail: g.name, date: today(), src: "trip", createdBy: myKey(), createdAt: serverTimestamp() }).catch(fail);
+  else deleteDoc(ref).catch(fail);
+}
+function tripSheet(id, di = 0) {
+  const g = goals.find((x) => x.id === id); if (!g) return;
+  const t = cloneTrip(g), n = Math.max(t.days.length, tripDaysN(g), 1);
+  di = Math.max(0, Math.min(di, n - 1));
+  const bk = t.bk.slice().sort((a, b) => ((a.at || "9") < (b.at || "9") ? -1 : 1));
+  const stops = ((t.days[di] || {}).stops || []).slice().sort((a, b) => ((a.t || "") < (b.t || "") ? -1 : 1));
+  const left = g.tdate ? dayDiff(g.tdate) : null;
+  let dl = "";
+  if (g.tdate) { const d = new Date(g.tdate + "T00:00:00"); d.setDate(d.getDate() + di); dl = d.toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" }); }
+  const when = (at) => (at ? `${dueLabel(at.slice(0, 10))}${at.length > 10 ? ", " + time12(at.slice(11, 16)) : ""}` : "");
+  openSheet(`<div class="trh"><span class="tic">${svg("plane")}</span><div class="t"><b>${esc(g.name)}</b>${meta(rangeLabel(g))}</div>${left != null && left >= 0 ? `<div class="tleft"><b>${left}</b><span>${left === 0 ? "today" : "days to go"}</span></div>` : ""}</div>
+  <div class="tcard"><button class="shb" data-fold="t_bk"><span>Bookings</span>${svg("chev")}</button><div class="fold on" id="t_bk">
+  ${bk.map((b) => `<div class="hrow"><span class="bi">${svg(TI[b.k] ? TI[b.k][0] : "pin")}</span><div class="t"><b>${esc(b.name || (TI[b.k] || ["", "Other"])[1])}</b>${meta(when(b.at), Number(b.cost) > 0 ? money(b.cost) : "")}</div><button class="pill ${b.done ? "ok" : ""}" data-bdone="${esc(b.id)}">${b.done ? "Booked" : "Not yet"}</button><button class="xb" data-bdel="${esc(b.id)}" aria-label="Remove">${svg("trash")}</button></div>`).join("")}
+  <div class="ch" style="margin-top:6px"><span></span><button class="add" data-badd aria-label="Add booking">${PLUS}</button></div></div></div>
+  <div class="tcard"><div class="dtabs">${Array.from({ length: n }, (_, i) => `<button class="${i === di ? "on" : ""}" data-day="${i}">Day ${i + 1}</button>`).join("")}<button data-dayadd aria-label="Add day">+</button></div>
+  ${dl ? `<div class="meta">${esc(dl)}</div>` : ""}
+  ${stops.map((s) => `<div class="stp"><span class="tm">${esc(time12(s.t))}</span><div class="t"><b>${esc(s.name)}</b></div><button class="xb" data-sdel="${esc(s.id)}" aria-label="Remove">${svg("trash")}</button></div>`).join("")}
+  <div class="ch" style="margin-top:6px"><span></span><button class="add" data-sadd aria-label="Add stop">${PLUS}</button></div></div>
+  <div class="acts"><button class="btn ghost" data-close>Close</button></div>`);
+  const sh = $("sheet"), on = (sel, fn) => sh.querySelectorAll(sel).forEach((el) => { el.onclick = () => fn(el); });
+  on("[data-fold]", (el) => { el.classList.toggle("o"); $(el.dataset.fold).classList.toggle("on"); });
+  on("[data-badd]", () => bookForm(id, di));
+  on("[data-bdone]", (el) => { const b = t.bk.find((x) => x.id === el.dataset.bdone); if (!b) return; b.done = !b.done; writeTrip(g, t); bookSpend(g, b); tripSheet(id, di); });
+  on("[data-bdel]", (el) => { const b = t.bk.find((x) => x.id === el.dataset.bdel); if (!b) return; if (b.done) { b.done = false; bookSpend(g, b); } t.bk = t.bk.filter((x) => x !== b); writeTrip(g, t); tripSheet(id, di); });
+  on("[data-day]", (el) => tripSheet(id, parseInt(el.dataset.day, 10)));
+  on("[data-dayadd]", () => { while (t.days.length < n + 1) t.days.push({ stops: [] }); writeTrip(g, t); tripSheet(id, n); });
+  on("[data-sadd]", () => stopForm(id, di));
+  on("[data-sdel]", (el) => { while (t.days.length <= di) t.days.push({ stops: [] }); t.days[di].stops = t.days[di].stops.filter((s) => s.id !== el.dataset.sdel); writeTrip(g, t); tripSheet(id, di); });
+}
+function bookForm(id, di) {
+  const g = goals.find((x) => x.id === id); if (!g) return;
+  openSheet(`<h3>New booking</h3>
+  <div class="f"><div class="tpick" id="k_i">${Object.keys(TI).map((k) => `<button type="button" data-k="${k}" class="${k === "go" ? "on" : ""}" aria-label="${TI[k][1]}">${svg(TI[k][0])}</button>`).join("")}</div></div>
+  ${field("Name", '<input class="in" id="k_n" maxlength="60">')}
+  ${field("Date and time", `<input class="in" id="k_d" type="datetime-local" value="${g.tdate ? g.tdate + "T09:00" : ""}">`)}
+  ${field("Cost (RM)", '<input class="in" id="k_c" type="number" inputmode="decimal" step="0.01" min="0">')}
+  <div class="acts"><button class="btn ghost" id="k_x">Cancel</button><button class="btn" id="k_s">Save</button></div>`);
+  $("k_i").onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; [...$("k_i").children].forEach((x) => x.classList.remove("on")); b.classList.add("on"); };
+  $("k_x").onclick = () => tripSheet(id, di);
+  $("k_s").onclick = () => {
+    const k = ($("k_i").querySelector(".on") || { dataset: { k: "other" } }).dataset.k, cost = parseFloat($("k_c").value) || 0;
+    const t = cloneTrip(g); t.bk.push({ id: Date.now().toString(36), k, name: $("k_n").value.trim(), at: $("k_d").value, cost, done: false });
+    writeTrip(g, t); tripSheet(id, di);
+  };
+}
+function stopForm(id, di) {
+  const g = goals.find((x) => x.id === id); if (!g) return;
+  openSheet(`<h3>New stop</h3>
+  ${field("Time", '<input class="in" id="p_t" type="time">')}
+  ${field("Name", '<input class="in" id="p_n" maxlength="80">')}
+  <div class="acts"><button class="btn ghost" id="p_x">Cancel</button><button class="btn" id="p_s">Save</button></div>`);
+  $("p_x").onclick = () => tripSheet(id, di);
+  $("p_s").onclick = () => {
+    const name = $("p_n").value.trim(); if (!name) { toast("Add a name first"); return; }
+    const t = cloneTrip(g); while (t.days.length <= di) t.days.push({ stops: [] });
+    t.days[di].stops.push({ id: Date.now().toString(36), t: $("p_t").value, name });
+    writeTrip(g, t); tripSheet(id, di);
   };
 }
 async function delGoal(id) {
@@ -332,6 +452,7 @@ function render(view) {
     const sg = t.closest("[data-seg]"); if (sg) { seg = sg.dataset.seg; redraw(); return; }
     const mb = t.closest("[data-m]"); if (mb) { if (!mb.disabled) { month = addM(month, parseInt(mb.dataset.m, 10)); if (month > curYM()) month = curYM(); redraw(); } return; }
     const rs = t.closest("[data-restore]"); if (rs) { restore(rs.dataset.restore); return; }
+    if (t.closest("[data-trip]") && row) { tripSheet(row.dataset.id); return; }
     if (t.closest("[data-add]") && row) { addMoney(row.dataset.id); return; }
     const act = t.closest("[data-act]"); if (act && row) { if (act.dataset.act === "pay") pay(row.dataset.id); else undo(row.dataset.id); return; }
     if (seg !== "Bills" || !row || t.closest("button")) return;
