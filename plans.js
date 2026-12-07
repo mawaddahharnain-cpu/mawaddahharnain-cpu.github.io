@@ -173,7 +173,7 @@ function monthList() {
   const first = calM + "-01", last = calM + "-" + pad(new Date(Number(calM.slice(0, 4)), Number(calM.slice(5)), 0).getDate()), items = [];
   events.forEach((e) => {
     if (!e.date) return;
-    const d2 = e.date.slice(0, 7) === calM ? e.date : e.yr && calM + "-" + e.date.slice(8) > e.date ? calM + "-" + e.date.slice(8) : null;
+    const d2 = e.date.slice(0, 7) === calM ? e.date : e.yr && calM.slice(5) === e.date.slice(5, 7) && calM + "-" + e.date.slice(8) > e.date ? calM + "-" + e.date.slice(8) : null;
     if (d2) items.push({ d: d2, t: e.time || "", id: e.id, ic: e.icon, who: e.who, title: e.title, m: [short(d2), NAMES[e.who], e.time, e.place, e.detail] });
   });
   work.filter((w) => isOut(w.status) && w.from <= last && (w.until || w.from) >= first).forEach((w) => {
