@@ -2,6 +2,7 @@ import { collection, addDoc, updateDoc, setDoc, deleteDoc, doc, onSnapshot, serv
 import { db, myKey, esc, meta, icon, today, openSheet, closeSheet, confirmBox, toast, gestures, field, chips, chipValue, $ } from "./core.js";
 
 const bcol = collection(db, "bills"), pcol = collection(db, "payments"), scol = collection(db, "spending"), gcol = collection(db, "savings");
+const openG = new Set();
 let lead = 3, bills = [], pays = {}, spend = [], goals = [], seg = "Bills", month = today().slice(0, 7);
 const fail = () => toast("Could not save. Check your connection.");
 const MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -52,6 +53,8 @@ if (!document.getElementById("bills-css2")) {
 .lg{font-size:13px;color:var(--mu)}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px}
 .add{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--tint);color:var(--ac);border-radius:999px;padding:8px;font:700 13px 'DM Sans',sans-serif;flex:none;width:34px;height:34px;justify-content:center}.add svg{width:18px;height:18px;stroke-width:2.2}.bar.po i{background:#6b7bea}.pnum{flex:none;width:22px;height:22px;border-radius:50%;background:var(--hl);color:var(--mu);font-size:12px;font-weight:700;display:inline-grid;place-items:center;margin-right:8px}.pnum.n1{background:var(--ac);color:#fff}
 .swc .ch{gap:8px}
+.opr{width:100%;border:0;background:none;padding:0;text-align:start;display:flex;align-items:center;gap:10px;font:inherit;color:var(--tx);cursor:pointer}.opr .t{flex:1;min-width:0}.opr .t b{display:block;font-weight:700}.opr .oam{font:600 19px Fraunces,Georgia,serif;white-space:nowrap}.opr>svg{width:18px;height:18px;color:var(--mu);transition:.2s;flex:none}.opr[aria-expanded=true]>svg{transform:rotate(180deg)}
+.odt{display:none;margin-top:10px;background:var(--tint);border-radius:14px;padding:6px 12px}.odt.on{display:block}.odt .dl{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:6px 0;border-bottom:1px solid var(--hl)}.odt .dl:nth-last-child(2){border:0;font-weight:700}.odt .dl span:last-child{white-space:nowrap}.oac{display:flex;justify-content:flex-end;padding:6px 0}
 .ch .acts2{display:flex;gap:8px;align-items:center}.add.ghost{background:var(--hl);color:var(--mu)}
 .shb{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:2px 0;color:var(--mu);font:500 14px 'DM Sans',sans-serif}
 .shb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}.shb.o svg{transform:rotate(180deg)}
@@ -172,9 +175,10 @@ function savingsHtml() {
   const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
   const byAdded = (a, b) => (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 1e15) - (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 1e15);
   const row = (g) => {
-    const sv = Number(g.saved || 0), us = Number(g.used || 0), tg = Number(g.target || 0), done = tg > 0 && sv >= tg, pc = tg ? Math.max(0, Math.min(100, (sv / tg) * 100)) : 0;
+    const sv = Number(g.saved || 0), us = Number(g.used || 0), tg = Number(g.target || 0), done = tg > 0 && sv + us >= tg, op = openG.has(g.id);
     const when = g.tdate ? MN[Number(g.tdate.slice(5, 7)) - 1] + " " + g.tdate.slice(0, 4) : "";
-    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:10px 0"><div class="ch"><b>${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px">Goal reached!</span>' : ""}</b>${AB(g)}</div><div class="rbal"><b>${money(sv)}</b><span>Goal ${money(tg)}</span></div><div class="bar"><i style="width:${pc}%"></i></div>${meta("Put in " + money(sv + us), us > 0 ? "Booked " + money(us) : "", when)}</div></div>`;
+    const dl = (a, b) => `<div class="dl"><span>${a}</span><span>${b}</span></div>`;
+    return `<div class="swc" data-id="${esc(g.id)}"><div style="padding:12px 0"><div class="opr" data-op role="button" tabindex="0" aria-expanded="${op}"><span class="t"><b>${esc(g.name)}${done ? ' <span class="pill ok" style="padding:2px 9px;font-size:12px">Goal reached!</span>' : ""}</b>${when ? `<span class="meta">${when}</span>` : ""}</span><span class="oam">${money(sv)}</span>${svg("chev")}</div><div class="odt ${op ? "on" : ""}">${dl("Target", money(tg))}${dl("Money put in", money(sv + us))}${dl("Paid out", us > 0 ? "− " + money(us) : "–")}${dl("Balance", money(sv))}<div class="oac">${AB(g)}</div></div></div></div>`;
   };
   let n = 0;
   const prow = (g) => {
@@ -463,6 +467,7 @@ function render(view) {
     const t = e.target, row = t.closest("[data-id]");
     const sg = t.closest("[data-seg]"); if (sg) { seg = sg.dataset.seg; redraw(); return; }
     const mb = t.closest("[data-m]"); if (mb) { if (!mb.disabled) { month = addM(month, parseInt(mb.dataset.m, 10)); if (month > curYM()) month = curYM(); redraw(); } return; }
+    const ob = t.closest("[data-op]"); if (ob && row) { const id = row.dataset.id; if (openG.has(id)) openG.delete(id); else openG.add(id); const o = openG.has(id); ob.setAttribute("aria-expanded", o); ob.nextElementSibling.classList.toggle("on", o); return; }
     const rs = t.closest("[data-restore]"); if (rs) { restore(rs.dataset.restore); return; }
     if (t.closest("[data-trip]") && row) { tripSheet(row.dataset.id); return; }
     if (t.closest("[data-add]") && row) { addMoney(row.dataset.id); return; }
