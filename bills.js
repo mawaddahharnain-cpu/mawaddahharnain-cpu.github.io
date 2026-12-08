@@ -20,6 +20,7 @@ const OC = { akmal: "var(--hb)", mawa: "var(--ac)", both: "var(--bo)" };
 const OW = { akmal: "Akmal’s", mawa: "Mawa’s", both: "Shared" };
 const OWN = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
 const REP = { monthly: "Monthly", yearly: "Yearly", once: "Once" };
+const BCOL = { home: "#6b7bea", car: "#cdb8ff", wifi: "#7fb6e6", shield: "#7fd1b9", bolt: "#f0b45a", phone: "#f7b2e6", loan: "#e58f8f", star: "#c9b2bf" };
 const CATS = [["Food", "#e0608f"], ["Household", "#6b7bea"], ["Bills", "#f7b2e6"], ["Transport", "#cdb8ff"], ["Care", "#7fd1b9"]];
 const CASH = '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10.5h18"/><path d="M16 15h2"/>';
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
@@ -51,7 +52,8 @@ const GICONS = [["plane", "Travel"], ["home", "House"], ["car", "Car"], ["gift",
 
 if (!document.getElementById("bills-css2")) {
   const s2 = document.createElement("style"); s2.id = "bills-css2";
-  s2.textContent = `.bh2{background:linear-gradient(120deg,color-mix(in srgb,var(--hb) 16%,var(--card)),color-mix(in srgb,var(--ac) 16%,var(--card)))}.bh2 .tt{text-align:center}.bh2 .stot{font:600 30px/1.1 Fraunces,Georgia,serif}.bh2 .hv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin-top:12px}.bh2 .hf{text-align:center;min-width:0}.bh2 .hf small{display:block;font-size:12px;color:var(--mu)}.bh2 .hf b{font:600 20px Fraunces,Georgia,serif;white-space:nowrap;color:var(--c)}.bh2 .ht{width:28px;height:28px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--ac)}.bh2 .ht svg{width:14px;height:14px;fill:currentColor}
+  s2.textContent = `.cfr{color:color-mix(in srgb,var(--c) 55%,#3b2432)}:root[data-theme=dark] .cfr{color:color-mix(in srgb,var(--c) 75%,#fff)}
+.bh2{background:linear-gradient(120deg,color-mix(in srgb,var(--hb) 16%,var(--card)),color-mix(in srgb,var(--ac) 16%,var(--card)))}.bh2 .tt{text-align:center}.bh2 .stot{font:600 30px/1.1 Fraunces,Georgia,serif}.bh2 .hv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin-top:12px}.bh2 .hf{text-align:center;min-width:0}.bh2 .hf small{display:block;font-size:12px;color:var(--mu)}.bh2 .hf b{font:600 20px Fraunces,Georgia,serif;white-space:nowrap;color:var(--c)}.bh2 .ht{width:28px;height:28px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--ac)}.bh2 .ht svg{width:14px;height:14px;fill:currentColor}
 .sp2{background:linear-gradient(120deg,color-mix(in srgb,var(--hb) 16%,var(--card)),color-mix(in srgb,var(--ac) 16%,var(--card)))}.sp2 .tt{text-align:center}.sp2 .stot{font:600 30px/1.1 Fraunces,Georgia,serif}.sp2 .hv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin-top:12px}.sp2 .hf{text-align:center;min-width:0}.av2{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;margin:0 auto 5px}.sp2 .hf small{display:block;font-size:12px;color:var(--mu)}.sp2 .hf b{font:600 20px Fraunces,Georgia,serif;white-space:nowrap}.sp2 .ht{width:28px;height:28px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--ac)}.sp2 .ht svg{width:14px;height:14px;fill:currentColor}.sp2 .stk{display:flex;height:12px;border-radius:99px;overflow:hidden;gap:2px;margin:16px 0 8px}.sp2 .stk i{display:block;height:100%;min-width:3px}.schips{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mu)}.schips i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-inline-end:5px}
 .sdh{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mu);font-weight:700;margin:14px 2px 4px}.sci{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;color:#fff}.sci svg{width:19px;height:19px}.pd{width:9px;height:9px;border-radius:50%;flex:none}
 .donut{display:flex;align-items:center;gap:16px}.donut>svg{width:120px;height:120px;flex:none;transform:rotate(-90deg);stroke-width:6}
@@ -122,7 +124,7 @@ function rowsFor(M) { return bills.filter((b) => activeIn(b, M)).map((b) => { co
 function rowHtml(r, M, cur) {
   const { b } = r, d = dueISO(b, M);
   const right = cur ? (r.paid ? '<button class="pill ok" data-act="undo">Paid ✓</button>' : '<button class="pill on" data-act="pay">Pay</button>') : `<span class="pill ${r.paid ? "ok" : ""}">${r.paid ? "Paid" : "Unpaid"}</span>`;
-  return `<div class="${cur ? "swc" : "sr"}" data-id="${esc(b.id)}"><div class="row"><div class="ico" style="color:${OC[b.owner] || OC.both}">${svg(b.icon)}</div><div class="t"><b>${esc(b.name)}</b>${meta(money(r.amt), "Due " + dueLabel(d), OWN[b.owner] || "Both")}</div>${right}</div></div>`;
+  return `<div class="${cur ? "swc" : "sr"}" data-id="${esc(b.id)}"><div class="row"><div class="ico cfr" style="--c:${BCOL[b.icon] || BCOL.star}">${svg(b.icon)}</div><div class="t"><b>${esc(b.name)}</b>${meta(money(r.amt), "Due " + dueLabel(d), OWN[b.owner] || "Both")}</div>${right}</div></div>`;
 }
 
 function navHtml(cur) {
@@ -154,7 +156,7 @@ function billsHtml() {
     h += grp("Due soon", soon) + grp("Later this month", later) + grp("Paid", paid);
     h += `<div class="hint">Tap a bill for history · Swipe left to stop · Double tap to edit</div><div class="hint" style="padding-top:2px">Unpaid bills show up in Tasks ${lead} days before they are due</div>`;
     const stopped = bills.filter((b) => b.stoppedFrom && b.stoppedFrom <= curYM());
-    if (stopped.length) h += `<details class="card grp" style="margin-top:10px"><summary><span>Stopped bills</span><span class="meta">${stopped.length} <span class="chev">${icon("chev")}</span></span></summary>${stopped.map((b) => `<div class="row"><div class="ico" style="color:${OC[b.owner] || OC.both}">${svg(b.icon)}</div><div class="t"><b>${esc(b.name)}</b>${meta(OW[b.owner] || "", "Stopped")}</div><button class="pill" data-restore="${esc(b.id)}">Restore</button></div>`).join("")}</details>`;
+    if (stopped.length) h += `<details class="card grp" style="margin-top:10px"><summary><span>Stopped bills</span><span class="meta">${stopped.length} <span class="chev">${icon("chev")}</span></span></summary>${stopped.map((b) => `<div class="row"><div class="ico cfr" style="--c:${BCOL[b.icon] || BCOL.star}">${svg(b.icon)}</div><div class="t"><b>${esc(b.name)}</b>${meta(OW[b.owner] || "", "Stopped")}</div><button class="pill" data-restore="${esc(b.id)}">Restore</button></div>`).join("")}</details>`;
   } else {
     if (!rows.length) return h + '<div class="card"><p class="muted">No records for this month.</p></div><div class="hint">Past month, view only</div>';
     const paid = rows.filter((r) => r.paid), pa = paid.reduce((s, r) => s + r.amt, 0), tot = rows.reduce((s, r) => s + r.amt, 0);
@@ -187,7 +189,7 @@ function spendingHtml() {
   const days = [...new Set(rows.map((r) => r.date || ""))];
   h += days.map((d) => {
     const L = rows.filter((r) => (r.date || "") === d);
-    return `<div class="sdh"><span>${esc(dayHead(d))}</span><span>${money(sum(L))}</span></div><div class="card" style="padding:4px 16px">${L.map((r) => `<div class="${cur ? "swc" : "sr"}" data-id="${esc(r.id)}"><div class="row"><span class="sci" style="background:color-mix(in srgb,${col(r.category)} 82%,#3b2432)"><svg viewBox="0 0 24 24" aria-hidden="true">${CI[r.category] || CASH}</svg></span><div class="t"><b>${esc(r.name || r.category)}</b>${meta(r.category, r.detail)}</div><span class="pd" style="background:${OC[r.paidBy] || OC.both}" aria-label="Paid by ${esc(OWN[r.paidBy] || "")}"></span><b class="amt">${money(r.amount)}</b></div></div>`).join("")}</div>`;
+    return `<div class="sdh"><span>${esc(dayHead(d))}</span><span>${money(sum(L))}</span></div><div class="card" style="padding:4px 16px">${L.map((r) => `<div class="${cur ? "swc" : "sr"}" data-id="${esc(r.id)}"><div class="row"><span class="ico cfr" style="--c:${col(r.category)}"><svg viewBox="0 0 24 24" aria-hidden="true">${CI[r.category] || CASH}</svg></span><div class="t"><b>${esc(r.name || r.category)}</b>${meta(r.category, r.detail)}</div><span class="pd" style="background:${OC[r.paidBy] || OC.both}" aria-label="Paid by ${esc(OWN[r.paidBy] || "")}"></span><b class="amt">${money(r.amount)}</b></div></div>`).join("")}</div>`;
   }).join("");
   h += `<div class="hint">${cur ? "Swipe left to delete · Double tap to edit" : "Past month, view only"}</div>`;
   return h;
