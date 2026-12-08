@@ -33,15 +33,15 @@ const QUOTES = [
 const NAMES = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
 const OC = { akmal: "var(--hb)", mawa: "var(--ac)", both: "var(--bo)" };
 const P = {
-  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
-  heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>',
-  cake: '<path d="M4 20h16v-6H4zM6 14v-3h12v3M12 11V8M12 5v1"/>',
-  plans: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
-  office: '<path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3M3 21h18"/>',
-  plane: '<path d="M3 12l18-8-6 16-3-7z"/>',
-  home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
-  cup: '<path d="M5 8h12v6a5 5 0 01-5 5h-2a5 5 0 01-5-5zM17 10h2a2 2 0 010 4h-2"/>'
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10.3A4.2 4.2 0 0112 7.2a4.2 4.2 0 017.5 2.5C19.5 15.4 12 20 12 20z"/>',
+  cake: '<path d="M4 20.5h16v-7.5H4z"/><path d="M4 16.2c1.6 1 3.4 1 5 0s3.4-1 5 0 3.4 1 5 0"/><path d="M12 13V9.5"/><path d="M12 7.2c-.9-.8-.9-1.9 0-3 .9 1.1.9 2.2 0 3z"/>',
+  plans: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  star: '<path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>',
+  office: '<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 7.5h1.5M13.5 7.5H15M9 11h1.5M13.5 11H15M10 20.5v-4h4v4"/>',
+  plane: '<path d="M10.5 13.5L4 11.5l.8-1.6 7.2.7 4-4.6c.9-1 2.6-1.3 3.1-.6s.1 2.1-.9 3l-4.4 4.1.8 7.1-1.6.9-2.6-6z"/>',
+  home: '<path d="M3.5 10.5L12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/>',
+  cup: '<path d="M4.5 9h12v4.5a6 6 0 01-6 6 6 6 0 01-6-6z"/><path d="M16.5 10.5h1.5a2.2 2.2 0 010 4.5h-1.6M8.5 3.5v3M12.5 3.5v3"/>'
 };
 const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n] || P.star}</svg>`;
 
