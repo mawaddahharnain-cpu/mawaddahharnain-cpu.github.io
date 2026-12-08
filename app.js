@@ -7,6 +7,24 @@ import { auth, ALLOWED, PEOPLE, personByEmail, $, esc, icon, today, daysBetween,
   window.addEventListener("error", (e) => show("Error: " + e.message + " (" + String(e.filename || "").split("/").pop() + ":" + e.lineno + ")"));
   window.addEventListener("unhandledrejection", (e) => show("Problem: " + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
 })();
+/* card cascade: when a tab opens, its cards appear one after another */
+(function () {
+  if (document.getElementById("cascade-css")) return;
+  const st = document.createElement("style"); st.id = "cascade-css";
+  const sel = (n) => `#view.enter>*:nth-child(${n}),#view.enter>div:only-child>*:nth-child(${n})`;
+  st.textContent = `@keyframes casc{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+#view.enter>*,#view.enter>div:only-child>*{animation:casc .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:.3s}
+#view.enter>div:only-child{animation:none}
+` + [0, .05, .1, .15, .2, .25].map((d, i) => `${sel(i + 1)}{animation-delay:${d}s}`).join("\n") + `
+@media (prefers-reduced-motion:reduce){#view.enter>*,#view.enter>div:only-child>*{animation:none}}`;
+  document.head.appendChild(st);
+})();
+let enterT = null;
+function cascade(view) {
+  clearTimeout(enterT);
+  view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
+  enterT = setTimeout(() => view.classList.remove("enter"), 900);
+}
 const START = "2026-09-06";
 const TABS = [["home", "Home"], ["tasks", "Tasks"], ["plans", "Plans"], ["bills", "Bills"], ["more", "More"]];
 const mods = {};
@@ -72,6 +90,7 @@ function go(k) {
   if (fab) $("fabwrap").firstChild.onclick = fab.run;
   $("app").classList.toggle("has-fab", !!fab);
   window.scrollTo(0, 0);
+  cascade(view);
 }
 
 function home(view) {
