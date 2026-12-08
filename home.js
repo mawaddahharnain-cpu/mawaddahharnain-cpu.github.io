@@ -41,6 +41,8 @@ const P = {
   office: '<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 7.5h1.5M13.5 7.5H15M9 11h1.5M13.5 11H15M10 20.5v-4h4v4"/>',
   plane: '<path d="M10.5 13.5L4 11.5l.8-1.6 7.2.7 4-4.6c.9-1 2.6-1.3 3.1-.6s.1 2.1-.9 3l-4.4 4.1.8 7.1-1.6.9-2.6-6z"/>',
   home: '<path d="M3.5 10.5L12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/>',
+  tool: '<path d="M14.5 6.5a4 4 0 00-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 005.3-5.3l-2.4 2.4-2.4-.6-.6-2.4z"/>',
+  wallet: '<rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M3.5 10h17M16 14.5h1.5"/>',
   cup: '<path d="M4.5 9h12v4.5a6 6 0 01-6 6 6 6 0 01-6-6z"/><path d="M16.5 10.5h1.5a2.2 2.2 0 010 4.5h-1.6M8.5 3.5v3M12.5 3.5v3"/>'
 };
 const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n] || P.star}</svg>`;
@@ -90,6 +92,15 @@ if (!document.getElementById("home-css2")) {
 .ubg{position:absolute;right:-7px;top:-7px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--bg);box-shadow:0 2px 6px rgba(0,0,0,.12),inset 0 0 0 1px var(--cb);color:var(--tx)}.ubg svg{width:12px;height:12px;stroke-width:1.5}
 .ucd{flex:none;font-size:12px;font-weight:700;padding:6px 11px;border-radius:99px;color:var(--nv);background:color-mix(in srgb,var(--nv) 13%,transparent);box-shadow:var(--in);white-space:nowrap}
 :root[data-theme=dark] .ucd{color:#c9c2ff;background:color-mix(in srgb,var(--nv) 28%,transparent)}
+.hdr .gt{display:inline-block;font:500 13.5px 'DM Sans',sans-serif;color:var(--mu);padding:6px 12px;border-radius:999px;border:1px solid var(--cb);background:linear-gradient(160deg,var(--gl),transparent),var(--card);box-shadow:var(--in);margin-bottom:8px}
+.search.sunk{display:flex;gap:10px;align-items:center;color:var(--mu);margin-bottom:12px;padding:12px 16px;border-radius:18px;background:var(--hl);box-shadow:inset 0 2px 6px rgba(0,0,0,.06)}
+.hero{color:var(--tx);border:1px solid var(--cb);background:radial-gradient(60% 55% at 50% 30%,color-mix(in srgb,var(--nv) 18%,transparent),transparent 70%),radial-gradient(40% 40% at 20% 80%,color-mix(in srgb,var(--ca) 16%,transparent),transparent 70%),radial-gradient(40% 40% at 80% 80%,color-mix(in srgb,var(--cm) 14%,transparent),transparent 70%),linear-gradient(160deg,var(--gl),transparent 55%),var(--card);backdrop-filter:blur(26px) saturate(1.8);-webkit-backdrop-filter:blur(26px) saturate(1.8)}
+.qc3{text-align:center;padding:20px}.qar3{font:28px/1.7 Amiri,"Noto Naskh Arabic",serif;color:var(--ac);margin:0 0 6px}.qen3{font-size:14px;line-height:1.5;color:var(--mu)}.qc3 .q{margin:0}
+.qc3 .qf{margin-top:14px}.qsrc{font-size:12.5px;padding:6px 11px;border-radius:999px;background:linear-gradient(160deg,var(--gl),transparent),var(--card);box-shadow:var(--in);color:var(--mu)}.qc3 .qst{text-align:start;font-size:11.5px}
+.fu{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.fu .sl.tall{grid-row:span 2}.fu .sl.tall.solo{grid-column:1/-1;grid-row:auto}.fu .sl.one{grid-row:span 2}
+.fu .card{min-height:0}.fu .cyc{background:linear-gradient(160deg,var(--gl),transparent 55%),var(--card)}.fu .cyc .big{font-size:46px}
+.bt{cursor:pointer}.bth{display:flex;justify-content:space-between;align-items:center;gap:6px}.bth b{font-size:13.5px}.bti{display:flex}.bti svg{width:17px;height:17px}
+.btv{font:600 24px/1.1 Fraunces,Georgia,serif;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt .meta{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .umore{justify-content:center;gap:4px;padding:12px 0;color:var(--nv);font-size:12.5px;font-weight:700}.umore svg{width:13px;height:13px;stroke-width:1.8}:root[data-theme=dark] .umore{color:#c9c2ff}`;
   document.head.appendChild(s);
 }
@@ -101,12 +112,12 @@ const fail = () => toast("Could not save. Check your connection.");
 function mount(view) {
   const td = today();
   view.innerHTML = `<header class="hdr"><div class="gt">${greet()}</div><h1 class="nm" aria-label="Akmal &amp; Mawaddah">${NAMES_SVG}</h1></header>
-  <div class="card search">${svg("search")}<input class="sin" id="hq" placeholder="Search everything" autocomplete="off" enterkeyhint="search" aria-label="Search everything"><button class="x" id="hx" style="visibility:hidden" aria-label="Clear search">✕</button></div><div id="sr"></div>
+  <div class="search sunk">${svg("search")}<input class="sin" id="hq" placeholder="Search everything" autocomplete="off" enterkeyhint="search" aria-label="Search everything"><button class="x" id="hx" style="visibility:hidden" aria-label="Clear search">✕</button></div><div id="sr"></div>
   <div class="hero"><div class="ph" id="hph" role="button" aria-label="Change wedding photo"></div><div class="big">${daysBetween(START, td)}</div><div class="hl">days together</div><div class="hs">Since 6 Sep 2026</div></div>
   <div id="qbox"></div>
   <div id="wbox"></div>
   <h2>For us</h2>
-  <div class="fu" id="car"><div class="sl full" id="cbox"></div><div class="sl" id="careBox"></div><div class="sl" id="resBox"></div></div>
+  <div class="fu" id="car"><div class="sl tall" id="cbox"></div><div class="sl" id="careBox"></div><div class="sl" id="resBox"></div></div>
   <h2>Today</h2><div class="card" id="todayBox"></div>
   <h2>Coming up</h2><div id="upBox"></div>`;
 
@@ -125,7 +136,7 @@ function mount(view) {
   const drawQuote = () => {
     const a = likes.akmal, m = likes.mawa, me = likes[myKey()], qt = QUOTES[qi];
     const st = a && m ? "Akmal and Mawa liked this quote" : m ? "Mawa liked this quote" : a ? "Akmal liked this quote" : "Tap the heart to like this quote";
-    $("qbox").innerHTML = `<div class="card qc q3"><div class="qm">Quote of the day</div>${qt[2] ? `<div class="qar" lang="ar" dir="rtl">${esc(qt[2])}</div>` : ""}<div class="q">“${esc(qt[0])}”</div><div class="qf"><span class="meta">${esc(qt[1])}</span><button class="lkb ${me ? "on" : ""}" data-like aria-label="Like this quote">${svg("heart")}</button></div><div class="meta qst">${st}</div></div>`;
+    $("qbox").innerHTML = `<div class="card qc3">${qt[2] ? `<div class="qar3" lang="ar" dir="rtl">${esc(qt[2])}</div><div class="qen3">“${esc(qt[0])}”</div>` : `<div class="q">“${esc(qt[0])}”</div>`}<div class="qf"><span class="qsrc">${esc(qt[1])}</span><button class="lkb ${me ? "on" : ""}" data-like aria-label="Like this quote">${svg("heart")}</button></div><div class="meta qst">${st}</div></div>`;
   };
   $("qbox").onclick = (e) => { if (e.target.closest("[data-like]")) setDoc(doc(db, "likes", td), { [myKey()]: !likes[myKey()] }, { merge: true }).catch(fail); };
   offs.push(onSnapshot(doc(db, "likes", td), (s) => { likes = s.exists() ? s.data() : {}; drawQuote(); }, () => {}));
@@ -179,13 +190,14 @@ function mount(view) {
   const laySlots = () => {
     [...car.children].forEach((x) => { x.style.display = x.innerHTML.trim() ? "" : "none"; });
     const a = !!careBox.innerHTML.trim(), r = !!resBox.innerHTML.trim();
-    careBox.classList.toggle("solo", a && !r); resBox.classList.toggle("solo", r && !a);
+    $("cbox").classList.toggle("solo", !a && !r);
+    careBox.classList.toggle("one", a && !r); resBox.classList.toggle("one", r && !a);
   };
   const drawCare = () => {
     const L = careList();
     if (!L.length) { careBox.innerHTML = ""; laySlots(); return; }
     const h = L[0], n = L.length - 1;
-    careBox.innerHTML = `<div class="card chc" data-care><div class="ch"><b>Care &amp; Renewals</b><span class="meta" aria-hidden="true">›</span></div><div class="rw"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--hl)" stroke-width="2.8"/><circle cx="18" cy="18" r="15" fill="none" stroke="${h.col}" stroke-width="2.8" pathLength="100" stroke-dasharray="${Math.round(h.frac * 100)} 100" stroke-linecap="round"/></svg><div class="cn"><div><b class="cl-${h.cls}">${esc(h.num)}</b><span>${esc(h.unit)}</span></div></div></div><div class="cnm">${esc(h.c.name)}</div><div class="cmore">${n > 0 ? "+" + n + " more coming up" : "All up to date"}</div></div>`;
+    careBox.innerHTML = `<div class="card bt" data-care><div class="bth"><b>Care</b><span class="bti" style="color:${h.col}">${svg("tool")}</span></div><div class="btv cl-${h.cls}">${esc(h.short)}</div><div class="meta">${esc(h.c.name)}${n > 0 ? " · +" + n + " more" : ""}</div></div>`;
     laySlots();
   };
   careBox.onclick = () => { try { sessionStorage.setItem("moreSub", "Care & Renewals"); } catch (e) {} go({ tab: "more" }); };
@@ -197,7 +209,7 @@ function mount(view) {
     const total = R.reduce((a, g) => a + Math.max(0, Number(g.saved || 0)), 0);
     const dleft = (g) => (g.tdate ? Math.round((parse(g.tdate) - parse(td)) / 864e5) : null);
     const top = R.slice().sort((a, b) => { const x = dleft(a), y = dleft(b), ax = x != null && x >= 0, ay = y != null && y >= 0; if (ax && ay) return x - y; if (ax) return -1; if (ay) return 1; return Number(b.saved || 0) - Number(a.saved || 0); }).slice(0, 2);
-    resBox.innerHTML = `<div class="card rsv" data-res><div class="ch"><b>Reserve</b><span class="meta" aria-hidden="true">›</span></div><div class="tot">${rmny(total)}</div><div class="meta">balance across ${R.length} goal${R.length > 1 ? "s" : ""}</div>${top.map((g) => { const sv = Math.max(0, Number(g.saved || 0)), tg = Number(g.target || 0), d = dleft(g); return `<div class="rr"><div class="rl"><span>${esc(g.name)}</span><span>${rmny(sv)}</span></div><div class="bar2"><i style="width:${tg ? Math.min(100, (sv / tg) * 100) : 0}%"></i></div>${g.kind === "t" && d != null && d >= 0 ? `<div class="cdn">${d} day${d === 1 ? "" : "s"} to go</div>` : ""}</div>`; }).join("")}</div>`;
+    resBox.innerHTML = `<div class="card bt" data-res><div class="bth"><b>Reserve</b><span class="bti" style="color:var(--nv)">${svg("wallet")}</span></div><div class="btv" style="color:var(--nv)">${rmny(total)}</div><div class="meta">${R.length} goal${R.length > 1 ? "s" : ""}</div></div>`;
     laySlots();
   };
   resBox.onclick = () => go({ tab: "bills", seg: "Savings" });
