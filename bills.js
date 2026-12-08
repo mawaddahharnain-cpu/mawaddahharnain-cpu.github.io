@@ -16,7 +16,7 @@ const dim = (M) => { const [y, m] = M.split("-").map(Number); return new Date(y,
 const dueISO = (b, M) => `${M}-${pad(Math.min(b.day || 1, dim(M)))}`;
 const dueLabel = (iso) => `${Number(iso.slice(8))} ${MN[Number(iso.slice(5, 7)) - 1]}`;
 const money = (n) => "RM " + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
-const OC = { akmal: "var(--hb)", mawa: "var(--ac)", both: "var(--bo)" };
+const OC = { akmal: "var(--hb)", mawa: "var(--wf)", both: "var(--bo)" };
 const OW = { akmal: "Akmal’s", mawa: "Mawa’s", both: "Shared" };
 const OWN = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
 const REP = { monthly: "Monthly", yearly: "Yearly", once: "Once" };
