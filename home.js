@@ -31,7 +31,7 @@ const QUOTES = [
   ["Whoever believes in Allah and the Last Day, let him speak good or remain silent.", "Hadith, Bukhari and Muslim", "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ"]
 ];
 const NAMES = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
-const OC = { akmal: "var(--hb)", mawa: "var(--ac)", both: "var(--bo)" };
+const OC = { akmal: "var(--hb)", mawa: "var(--wf)", both: "var(--bo)" };
 const P = {
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
   heart: '<path d="M12 20s-7.5-4.6-7.5-10.3A4.2 4.2 0 0112 7.2a4.2 4.2 0 017.5 2.5C19.5 15.4 12 20 12 20z"/>',
