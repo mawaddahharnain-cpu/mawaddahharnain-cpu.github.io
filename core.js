@@ -22,16 +22,16 @@ export const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => 
 export const meta = (...a) => { const x = a.filter(Boolean); return `<div class="meta">${x.map((t, i) => `<span>${esc(t)}${i < x.length - 1 ? " ·" : ""}</span>`).join(" ")}</div>`; };
 
 const P = {
-  home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
-  tasks: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
-  plans: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-  bills: '<rect x="2" y="6" width="20" height="13" rx="3"/><path d="M2 11h20"/>',
-  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
-  tick: '<path d="M5 12l5 5 9-10"/>',
+  home: '<path d="M3.5 10.5L12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/>',
+  tasks: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>',
+  plans: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  bills: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10.5h18"/><path d="M16 15h2"/>',
+  more: '<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
+  tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
-  chev: '<path d="M6 9l6 6 6-6"/>',
-  cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'
+  chev: '<path d="M5.5 9.5L12 16l6.5-6.5"/>',
+  cam: '<path d="M3.5 8.5h3.5l1.8-2.8h6.4l1.8 2.8h3.5V19h-17z"/><circle cx="12" cy="13.2" r="3.4"/>',
+  trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10.5 11v5.5M13.5 11v5.5"/>'
 };
 export const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n] || ""}</svg>`;
 
