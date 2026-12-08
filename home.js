@@ -74,6 +74,26 @@ if (!document.getElementById("home-css")) {
   document.head.appendChild(s);
 }
 
+if (!document.getElementById("home-css2")) {
+  const s = document.createElement("style"); s.id = "home-css2";
+  s.textContent = `.upr{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--hl);cursor:pointer}.upr:first-child{border:0}.upr .t{flex:1;min-width:0}.upr .t b{display:block;font-size:15.5px;overflow-wrap:anywhere}
+.uwho{display:block;font-size:12px;font-weight:700;color:var(--mu)}
+.udb{position:relative;width:48px;height:52px;border-radius:14px;display:grid;place-content:center;text-align:center;line-height:1;flex:none;color:var(--tx);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.udb b{font:600 20px Fraunces,Georgia,serif;display:block}.udb small{font-size:10.5px;font-weight:700;color:var(--mu);display:block;margin-top:2px}
+.udb.akmal{background:linear-gradient(145deg,color-mix(in srgb,var(--hb) 22%,#fff),color-mix(in srgb,var(--hb) 34%,#fff))}
+.udb.mawa{background:linear-gradient(145deg,color-mix(in srgb,var(--wf) 20%,#fff),color-mix(in srgb,var(--wf) 32%,#fff))}
+.udb.both{background:linear-gradient(145deg,color-mix(in srgb,var(--hb) 24%,#fff),color-mix(in srgb,var(--bo) 26%,#fff),color-mix(in srgb,var(--wf) 24%,#fff))}
+:root[data-theme=dark] .udb{box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+:root[data-theme=dark] .udb.akmal{background:linear-gradient(145deg,color-mix(in srgb,var(--hb) 40%,transparent),color-mix(in srgb,var(--hb) 26%,transparent))}
+:root[data-theme=dark] .udb.mawa{background:linear-gradient(145deg,color-mix(in srgb,var(--wf) 40%,transparent),color-mix(in srgb,var(--wf) 26%,transparent))}
+:root[data-theme=dark] .udb.both{background:linear-gradient(145deg,color-mix(in srgb,var(--hb) 36%,transparent),color-mix(in srgb,var(--bo) 36%,transparent),color-mix(in srgb,var(--wf) 36%,transparent))}
+.ubg{position:absolute;right:-7px;top:-7px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--bg);box-shadow:0 2px 6px rgba(0,0,0,.12),inset 0 0 0 1px var(--cb);color:var(--tx)}.ubg svg{width:12px;height:12px;stroke-width:1.5}
+.ucd{flex:none;font-size:12px;font-weight:700;padding:6px 11px;border-radius:99px;color:var(--nv);background:color-mix(in srgb,var(--nv) 13%,transparent);box-shadow:var(--in);white-space:nowrap}
+:root[data-theme=dark] .ucd{color:#c9c2ff;background:color-mix(in srgb,var(--nv) 28%,transparent)}
+.umore{justify-content:center}`;
+  document.head.appendChild(s);
+}
+
 const greet = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? "Good Morning!" : h >= 12 && h < 17 ? "Good Afternoon!" : h >= 17 && h < 21 ? "Good Evening!" : "Good Night!"; };
 const go = (d) => window.dispatchEvent(new CustomEvent("nav", { detail: d }));
 const fail = () => toast("Could not save. Check your connection.");
@@ -194,7 +214,10 @@ function mount(view) {
     const L = D.events.map((e) => ({ e, d: nxt(e) })).filter((o) => o.d).sort((a, b) => a.d - b.d);
     if (!L.length) { upBox.innerHTML = '<div class="card"><p class="muted">Nothing coming up.</p></div>'; return; }
     const MS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    upBox.innerHTML = `<div class="dts">${L.slice(0, 8).map(({ e, d }) => { const c = OC[e.who] || OC.both; return `<div class="card dc" data-day="${iso(d)}"><div class="dtl" style="color:${c}"><b>${d.getDate()}</b><small>${MS[d.getMonth()]}</small></div><b class="dn">${esc(e.title)}</b><span class="meta">${esc([WD[d.getDay()], e.time].filter(Boolean).join(" · "))}</span></div>`; }).join("")}${L.length > 8 ? `<div class="card dc more" data-day="${iso(L[8].d)}"><b>+${L.length - 8}</b><span class="meta">more in Calendar</span></div>` : ""}</div>`;
+    const t0 = parse(td);
+    const when = (d) => { const n = Math.round((d - t0) / 864e5); return n <= 0 ? "Today" : n === 1 ? "Tomorrow" : n < 60 ? `in ${n} days` : `in ${Math.round(n / 30)} months`; };
+    const row = ({ e, d }) => { const w = OC[e.who] ? e.who : "both"; return `<div class="upr" data-day="${iso(d)}"><span class="udb ${w}"><span><b>${d.getDate()}</b><small>${MS[d.getMonth()].toUpperCase()}</small></span><i class="ubg">${svg(e.icon)}</i></span><div class="t"><b>${esc(e.title)}</b><span class="meta">${esc([WD[d.getDay()] + ", " + d.getDate() + " " + MS[d.getMonth()], e.time].filter(Boolean).join(" · "))}</span><span class="uwho">${NAMES[w]}</span></div><span class="ucd">${when(d)}</span></div>`; };
+    upBox.innerHTML = `<div class="card" style="padding:4px 16px">${L.slice(0, 8).map(row).join("")}${L.length > 8 ? `<div class="upr umore" data-day="${iso(L[8].d)}"><span class="meta">+${L.length - 8} more in Calendar</span></div>` : ""}</div>`;
   };
   upBox.onclick = (e) => { const r = e.target.closest("[data-day]"); if (r) go({ tab: "plans", seg: "Calendar", day: r.dataset.day }); };
 
