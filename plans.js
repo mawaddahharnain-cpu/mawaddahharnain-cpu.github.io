@@ -12,13 +12,13 @@ function watchPics() {
   if (picsOn) return; picsOn = true;
   ["akmal", "mawa"].forEach((k) => onSnapshot(doc(db, "photos", k), (sn) => {
     pics[k] = sn.exists() ? sn.data().data || "" : "";
-    document.querySelectorAll('.av[data-p="' + k + '"]').forEach((e) => { e.style.background = avBg(k, k === "akmal" ? "var(--hb)" : "var(--ac)"); e.textContent = pics[k] ? "" : k === "akmal" ? "A" : "M"; });
+    document.querySelectorAll('.av[data-p="' + k + '"]').forEach((e) => { e.style.background = avBg(k, k === "akmal" ? "var(--hb)" : "var(--wf)"); e.textContent = pics[k] ? "" : k === "akmal" ? "A" : "M"; });
   }, () => {}));
 }
 watchPics();
 const fail = () => toast("Could not save. Check your connection.");
 const pad = (n) => String(n).padStart(2, "0");
-const OC = { akmal: "var(--hb)", mawa: "var(--ac)", both: "var(--bo)" };
+const OC = { akmal: "var(--hb)", mawa: "var(--wf)", both: "var(--bo)" };
 const NAMES = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
 const BASE = ["Office", "WFH", "Outstation", "Court"];
 const isOut = (s) => !!s && s !== "Office" && s !== "WFH" && s !== "Off day";
@@ -46,7 +46,7 @@ const EICONS = [["plans", "Appointment"], ["office", "Meeting"], ["plane", "Trip
 
 if (!document.getElementById("plans-css")) {
   const s = document.createElement("style"); s.id = "plans-css";
-  s.textContent = `:root{--bo:#8a63d2}:root[data-theme=dark]{--bo:#b69cff}
+  s.textContent = `
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:var(--card);border:1px solid var(--cb);margin-bottom:14px;box-shadow:var(--sh)}
 .seg button{border:0;border-radius:999px;padding:10px 0;background:none;color:var(--mu);font:500 14px 'DM Sans',sans-serif}.seg button.on{background:var(--nv);color:#fff;font-weight:700}
 .gh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.gh b{font-size:15px}
@@ -65,9 +65,9 @@ if (!document.getElementById("plans-css")) {
 .cd{border:0;background:none;border-radius:12px;min-height:52px;display:flex;flex-direction:column;align-items:center;padding:5px 0;gap:1px;color:var(--tx);font:500 14px 'DM Sans',sans-serif}
 .cd.td{box-shadow:inset 0 0 0 2px var(--nv);font-weight:700}.cd.sel{background:var(--tint)}
 .cd em{display:flex}.cd em svg{width:12px;height:12px}
-.lines{display:flex;flex-direction:column;gap:2px;width:78%;margin-top:2px}.lines i{display:block;height:3px;border-radius:2px}.lines i.a{background:var(--hb)}.lines i.m{background:var(--ac)}
+.lines{display:flex;flex-direction:column;gap:2px;width:78%;margin-top:2px}.lines i{display:block;height:3px;border-radius:2px}.lines i.a{background:var(--hb)}.lines i.m{background:var(--wf)}
 .lk{display:inline-block;width:18px;height:3px;border-radius:2px;margin-inline-end:6px;vertical-align:middle}
-.cd5{position:relative;overflow:hidden;aspect-ratio:1;border-radius:12px;background:var(--hl);display:grid;place-items:center;font:500 14px 'DM Sans',sans-serif;color:var(--tx);margin:1px}.cd5 .h{position:absolute;left:0;right:0;height:50%}.cd5 .h.a{top:0;background:color-mix(in srgb,var(--hb) 45%,transparent)}.cd5 .h.m{bottom:0;background:color-mix(in srgb,var(--ac) 45%,transparent)}.cd5 span{position:relative}.cd5.td{outline:2px solid var(--nv);outline-offset:1px;font-weight:700}.cd5 em{position:absolute;right:2px;top:2px;display:flex}.cd5 em svg{width:11px;height:11px}
+.cd5{position:relative;overflow:hidden;aspect-ratio:1;border-radius:12px;background:var(--hl);display:grid;place-items:center;font:500 14px 'DM Sans',sans-serif;color:var(--tx);margin:1px}.cd5 .h{position:absolute;left:0;right:0;height:50%}.cd5 .h.a{top:0;background:color-mix(in srgb,var(--hb) 45%,transparent)}.cd5 .h.m{bottom:0;background:color-mix(in srgb,var(--wf) 45%,transparent)}.cd5 span{position:relative}.cd5.td{outline:2px solid var(--nv);outline-offset:1px;font-weight:700}.cd5 em{position:absolute;right:2px;top:2px;display:flex}.cd5 em svg{width:11px;height:11px}
 .whol{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.whot{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);border-radius:99px;padding:2px 9px 2px 3px;white-space:nowrap}.whot .mi{width:18px;height:18px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:10px}.whot.b .mi+.mi{margin-inline-start:-8px;box-shadow:0 0 0 2px var(--card)}
 #pw .dts{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px;scroll-padding-inline:16px}#pw .dts::-webkit-scrollbar{display:none}#pw .dc{flex:0 0 140px;margin:0;padding:12px;scroll-snap-align:start;cursor:pointer;display:flex;flex-direction:column}#pw .dtl{width:50px;height:54px;border-radius:14px;background:var(--tint);display:grid;place-content:center;text-align:center;line-height:1;margin-bottom:8px}#pw .dtl b{font:600 21px Fraunces,Georgia,serif;display:block}#pw .dtl small{font-size:10.5px;font-weight:700;margin-top:2px;display:block}#pw .dc .dn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.3;margin-bottom:2px;padding:0;color:var(--tx)}
 .sbar{display:flex;gap:10px;flex-wrap:wrap}.ph{cursor:pointer}`;
@@ -153,7 +153,7 @@ function mountWork(el) {
 }
 const MS3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], WD3 = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dBox = (D, c) => `<span class="dtl" style="color:${c}"><b>${Number(D.slice(8))}</b><small>${MS3[Number(D.slice(5, 7)) - 1]}</small></span>`;
-const whoTag = (w) => w === "both" || !w ? `<span class="whot b" style="--c:var(--bo)"><span class="mi" style="background:var(--hb)">A</span><span class="mi" style="background:var(--ac)">M</span>Both</span>` : `<span class="whot" style="--c:${OC[w]}"><span class="mi">${w === "akmal" ? "A" : "M"}</span>${NAMES[w]}</span>`;
+const whoTag = (w) => w === "both" || !w ? `<span class="whot b" style="--c:var(--bo)"><span class="mi" style="background:var(--hb)">A</span><span class="mi" style="background:var(--wf)">M</span>Both</span>` : `<span class="whot" style="--c:${OC[w]}"><span class="mi">${w === "akmal" ? "A" : "M"}</span>${NAMES[w]}</span>`;
 function itemSheet(id, title, sub) {
   openSheet(`<h3>${esc(title)}</h3><p class="meta" style="margin:-4px 0 16px">${esc(sub)}</p><div class="acts" style="justify-content:space-between"><button class="btn ghost" id="is_del">Remove</button><button class="btn" id="is_edit">Edit</button></div>`);
   $("is_edit").onclick = () => { closeSheet(); setTimeout(() => editItem(id), 260); };
