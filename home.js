@@ -90,7 +90,7 @@ if (!document.getElementById("home-css2")) {
 .ubg{position:absolute;right:-7px;top:-7px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--bg);box-shadow:0 2px 6px rgba(0,0,0,.12),inset 0 0 0 1px var(--cb);color:var(--tx)}.ubg svg{width:12px;height:12px;stroke-width:1.5}
 .ucd{flex:none;font-size:12px;font-weight:700;padding:6px 11px;border-radius:99px;color:var(--nv);background:color-mix(in srgb,var(--nv) 13%,transparent);box-shadow:var(--in);white-space:nowrap}
 :root[data-theme=dark] .ucd{color:#c9c2ff;background:color-mix(in srgb,var(--nv) 28%,transparent)}
-.umore{justify-content:center}`;
+.umore{justify-content:center;gap:4px;padding:12px 0;color:var(--nv);font-size:12.5px;font-weight:700}.umore svg{width:13px;height:13px;stroke-width:1.8}:root[data-theme=dark] .umore{color:#c9c2ff}`;
   document.head.appendChild(s);
 }
 
@@ -217,7 +217,7 @@ function mount(view) {
     const t0 = parse(td);
     const when = (d) => { const n = Math.round((d - t0) / 864e5); return n <= 0 ? "Today" : n === 1 ? "Tomorrow" : n < 60 ? `in ${n} days` : `in ${Math.round(n / 30)} months`; };
     const row = ({ e, d }) => { const w = OC[e.who] ? e.who : "both"; return `<div class="upr" data-day="${iso(d)}"><span class="udb ${w}"><span><b>${d.getDate()}</b><small>${MS[d.getMonth()].toUpperCase()}</small></span><i class="ubg">${svg(e.icon)}</i></span><div class="t"><b>${esc(e.title)}</b><span class="meta">${esc([WD[d.getDay()] + ", " + d.getDate() + " " + MS[d.getMonth()], e.time].filter(Boolean).join(" · "))}</span><span class="uwho">${NAMES[w]}</span></div><span class="ucd">${when(d)}</span></div>`; };
-    upBox.innerHTML = `<div class="card" style="padding:4px 16px">${L.slice(0, 8).map(row).join("")}${L.length > 8 ? `<div class="upr umore" data-day="${iso(L[8].d)}"><span class="meta">+${L.length - 8} more in Calendar</span></div>` : ""}</div>`;
+    upBox.innerHTML = `<div class="card" style="padding:4px 16px">${L.slice(0, 2).map(row).join("")}${L.length > 2 ? `<div class="upr umore" data-day="${iso(L[2].d)}">+${L.length - 2} more in Calendar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div>` : ""}</div>`;
   };
   upBox.onclick = (e) => { const r = e.target.closest("[data-day]"); if (r) go({ tab: "plans", seg: "Calendar", day: r.dataset.day }); };
 
