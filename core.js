@@ -11,7 +11,7 @@ catch (e) { db = getFirestore(app); }
 
 export const PEOPLE = {
   akmal: { name: "Akmal", email: "m.akmal.sainorudin@gmail.com", color: "var(--hb)" },
-  mawa: { name: "Mawa", email: "mawaddah.harnain@gmail.com", color: "var(--ac)" }
+  mawa: { name: "Mawa", email: "mawaddah.harnain@gmail.com", color: "var(--wf)" }
 };
 export const ALLOWED = Object.values(PEOPLE).map((p) => p.email);
 export const personByEmail = (e) => Object.keys(PEOPLE).find((k) => PEOPLE[k].email === String(e || "").toLowerCase());
