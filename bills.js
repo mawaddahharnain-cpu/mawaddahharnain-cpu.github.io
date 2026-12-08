@@ -21,29 +21,29 @@ const OW = { akmal: "Akmal’s", mawa: "Mawa’s", both: "Shared" };
 const OWN = { akmal: "Akmal", mawa: "Mawa", both: "Both" };
 const REP = { monthly: "Monthly", yearly: "Yearly", once: "Once" };
 const CATS = [["Food", "#e0608f"], ["Household", "#6b7bea"], ["Bills", "#f7b2e6"], ["Transport", "#cdb8ff"], ["Care", "#7fd1b9"]];
-const CASH = '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5C10 8.5 14 8.3 14.5 10s-5 2.3-5 4 4.5 1.7 5-.2"/>';
+const CASH = '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10.5h18"/><path d="M16 15h2"/>';
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 const IC = {
-  home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
-  car: '<path d="M4 15l1.5-5A2 2 0 017.4 8.5h9.2a2 2 0 011.9 1.5L20 15v4h-3v-2H7v2H4z"/><circle cx="8" cy="13" r="1"/><circle cx="16" cy="13" r="1"/>',
-  wifi: '<path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0"/><circle cx="12" cy="19" r=".8"/>',
-  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
-  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
-  phone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
-  loan: '<rect x="2" y="6" width="20" height="13" rx="3"/><path d="M2 11h20"/>',
-  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
-  food: '<path d="M7 3v7M10 3v7M7 10a1.5 1.5 0 003 0M8.5 10v11M17 3c-2 2-3 5-3 8h3v10"/>',
-  cart: '<path d="M3 4h2l2.5 11h10L20 7H6.5"/><circle cx="9" cy="19" r="1"/><circle cx="17" cy="19" r="1"/>',
-  plane: '<path d="M21 3L3 11l6 2 2 6z"/><path d="M9 13L21 3"/>',
-  gift: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 13h18M12 8c-3-5-7-2-4 0M12 8c3-5 7-2 4 0"/>',
-  bed: '<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/>',
-  train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l2-4M16 21l-2-4"/><circle cx="9" cy="14" r=".6"/><circle cx="15" cy="14" r=".6"/>',
-  pin: '<path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
-  map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',
-  chev: '<path d="M6 9l6 6 6-6"/>',
-  heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>',
-  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'
+  home: '<path d="M3.5 10.5L12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/>',
+  car: '<path d="M4.5 16.5v-5L6.7 6h10.6l2.2 5.5v5"/><path d="M3.5 16.5h17M7 19.5v-3M17 19.5v-3M4.5 11.5h15"/><circle cx="8" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/>',
+  wifi: '<path d="M2.5 9.5a14 14 0 0119 0M5.5 13a9.5 9.5 0 0113 0M8.7 16.4a5 5 0 016.6 0"/><circle cx="12" cy="19.5" r=".6"/>',
+  shield: '<path d="M12 3.5l7.5 2.8v5.6c0 4.6-3.2 7.8-7.5 8.8-4.3-1-7.5-4.2-7.5-8.8V6.3z"/>',
+  bolt: '<path d="M13.5 3L5 13.5h6.5L10.5 21 19 10.5h-6.5z"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  loan: '<ellipse cx="12" cy="6.5" rx="6.5" ry="2.5"/><path d="M5.5 6.5v5c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-5M5.5 11.5v5c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-5"/>',
+  star: '<path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>',
+  food: '<path d="M6 3.5V10a2.5 2.5 0 005 0V3.5M8.5 3.5v17"/><path d="M17.5 20.5V3.5c-2 0-3 2.7-3 6s1 4.5 3 4.5"/>',
+  cart: '<path d="M3 4h2.5l2.2 11h10.8l2-8H6.4"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+  plane: '<path d="M10.5 13.5L4 11.5l.8-1.6 7.2.7 4-4.6c.9-1 2.6-1.3 3.1-.6s.1 2.1-.9 3l-4.4 4.1.8 7.1-1.6.9-2.6-6z"/>',
+  gift: '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8.5h14V12M12 8v12.5"/><path d="M12 8C10.5 4.5 7 4.5 7 6.5S10 8 12 8zM12 8c1.5-3.5 5-3.5 5-1.5S14 8 12 8z"/>',
+  bed: '<path d="M3 19.5v-12M3 15.5h18v4M21 15.5v-3a3 3 0 00-3-3h-7v6"/><circle cx="7" cy="12" r="2"/>',
+  train: '<rect x="5.5" y="3" width="13" height="14" rx="3"/><path d="M5.5 10.5h13M9 13.5h.01M15 13.5h.01M8.5 21l1.5-4M15.5 21L14 17"/>',
+  pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  map: '<path d="M9 4.5l-5.5 2v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
+  chev: '<path d="M5.5 9.5L12 16l6.5-6.5"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10.3A4.2 4.2 0 0112 7.2a4.2 4.2 0 017.5 2.5C19.5 15.4 12 20 12 20z"/>',
+  trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10.5 11v5.5M13.5 11v5.5"/>'
 };
 const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n] || IC.star}</svg>`;
 const ICONS = [["home", "Home"], ["car", "Car"], ["wifi", "Internet"], ["shield", "Insurance"], ["bolt", "Electric"], ["phone", "Phone"], ["loan", "Loan"], ["star", "Other"]];
@@ -56,7 +56,7 @@ if (!document.getElementById("bills-css2")) {
 .sdh{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mu);font-weight:700;margin:14px 2px 4px}.sci{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;color:#fff}.sci svg{width:19px;height:19px}.pd{width:9px;height:9px;border-radius:50%;flex:none}
 .donut{display:flex;align-items:center;gap:16px}.donut>svg{width:120px;height:120px;flex:none;transform:rotate(-90deg);stroke-width:6}
 .lg{font-size:13px;color:var(--mu)}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px}
-.add{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--tint);color:var(--ac);border-radius:999px;padding:8px;font:700 13px 'DM Sans',sans-serif;flex:none;width:34px;height:34px;justify-content:center}.add svg{width:18px;height:18px;stroke-width:2.2}.bar.po i{background:#6b7bea}.pnum{flex:none;width:22px;height:22px;border-radius:50%;background:var(--hl);color:var(--mu);font-size:12px;font-weight:700;display:inline-grid;place-items:center;margin-right:8px}.pnum.n1{background:var(--ac);color:#fff}
+.add{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--tint);color:var(--ac);border-radius:999px;padding:8px;font:700 13px 'DM Sans',sans-serif;flex:none;width:34px;height:34px;justify-content:center}.add svg{width:18px;height:18px;stroke-width:1.4}.bar.po i{background:#6b7bea}.pnum{flex:none;width:22px;height:22px;border-radius:50%;background:var(--hl);color:var(--mu);font-size:12px;font-weight:700;display:inline-grid;place-items:center;margin-right:8px}.pnum.n1{background:var(--ac);color:#fff}
 .swc .ch{gap:8px}
 .tiles9{display:grid;gap:10px}.swc.t9w{border:0;border-radius:20px}.t9{border-radius:20px;padding:14px;background:var(--tint);border:1px solid var(--cb)}.t9 .ch{gap:8px}.t9 .ch b{font-weight:700;min-width:0}.t9 .gl{text-align:center;margin:6px 0 10px}.t9 .gl small{display:block;font-size:12px;color:var(--mu)}.t9 .gl b{font:600 28px Fraunces,Georgia,serif}
 .bar.b7{display:flex;height:8px;margin:0 0 10px}.bar.b7 i{flex:none;border-radius:0}.bar.b7 i.u{background:#eab3c7}
@@ -65,20 +65,20 @@ if (!document.getElementById("bills-css2")) {
 .odt{display:none;margin-top:10px;background:var(--tint);border-radius:14px;padding:6px 12px}.odt.on{display:block}.odt .dl{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:6px 0;border-bottom:1px solid var(--hl)}.odt .dl:nth-last-child(2){border:0;font-weight:700}.odt .dl span:last-child{white-space:nowrap}.oac{display:flex;justify-content:flex-end;padding:6px 0}
 .ch .acts2{display:flex;gap:8px;align-items:center}.add.ghost{background:var(--hl);color:var(--mu)}
 .shb{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:2px 0;color:var(--mu);font:500 14px 'DM Sans',sans-serif}
-.shb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}.shb.o svg{transform:rotate(180deg)}
+.shb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}.shb.o svg{transform:rotate(180deg)}
 .rbal{display:flex;align-items:baseline;gap:8px;margin-top:2px}.rbal b{font:600 22px Fraunces,Georgia,serif}.rbal span{font-size:12px;color:var(--mu)}
 .bar.two{display:flex}.bar.two i{flex:none;border-radius:0}.bar.two i.u{background:#e8a9c0}.tsw{width:46px;height:28px;border-radius:999px;background:var(--hl);position:relative;border:0;flex:none}.tsw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:var(--sh)}.tsw.on{background:var(--ok)}.tsw.on::after{left:21px}.srow2{display:flex;align-items:center;gap:12px;padding:12px 0}.srow2 .t{flex:1;font-weight:600}
 .fold{display:none}.fold.on{display:block}
 .hrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--hl)}.hrow .t{flex:1;min-width:0}
-.xb{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--mu);display:grid;place-items:center}.xb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.xb{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--mu);display:grid;place-items:center}.xb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .tcard{border:1px solid var(--cb);border-radius:16px;padding:10px 12px;margin:10px 0}
 .trh{display:flex;align-items:center;gap:12px}.trh .t{flex:1;min-width:0}
 .tic,.bi{flex:none;width:36px;height:36px;border-radius:50%;background:var(--tint);color:var(--ac);display:grid;place-items:center}.bi{width:30px;height:30px}
-.tic svg,.bi svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.bi svg{width:16px;height:16px}
+.tic svg,.bi svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}.bi svg{width:16px;height:16px}
 .tleft{text-align:right;color:var(--ac)}.tleft b{display:block;font:600 26px Fraunces,serif;line-height:1}.tleft span{font-size:12px;color:var(--mu)}
 .dtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:6px}.dtabs button{flex:none;border:1px solid var(--cb);background:none;color:var(--tx);border-radius:12px;padding:8px 14px;font:500 13px 'DM Sans',sans-serif}.dtabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .stp{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--hl)}.stp .tm{flex:none;width:62px;font-size:12px;color:var(--mu)}.stp .t{flex:1;min-width:0}
-.tpick{display:flex;gap:8px;flex-wrap:wrap}.tpick button{width:42px;height:42px;border-radius:50%;border:0;background:var(--hl);color:var(--mu);display:grid;place-items:center}.tpick button.on{background:var(--tint);color:var(--ac);outline:2px solid var(--ac)}.tpick svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}`;
+.tpick{display:flex;gap:8px;flex-wrap:wrap}.tpick button{width:42px;height:42px;border-radius:50%;border:0;background:var(--hl);color:var(--mu);display:grid;place-items:center}.tpick button.on{background:var(--tint);color:var(--ac);outline:2px solid var(--ac)}.tpick svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}`;
   document.head.appendChild(s2);
 }
 if (!document.getElementById("bills-css")) {
@@ -165,7 +165,7 @@ function billsHtml() {
 }
 
 /* ---- drawing: spending ---- */
-const CI = { Food: '<path d="M5 3v8a3 3 0 006 0V3M8 3v18M16 3c-2 0-3 3-3 6s1 4 3 4v8"/>', Household: '<path d="M3 11l9-7 9 7v9H3z"/>', Bills: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>', Transport: '<path d="M5 16V9l2-4h10l2 4v7M5 16h14M7 19v-3M17 19v-3M5 11h14"/>', Care: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>' };
+const CI = { Food: '<path d="M6 3.5V10a2.5 2.5 0 005 0V3.5M8.5 3.5v17"/><path d="M17.5 20.5V3.5c-2 0-3 2.7-3 6s1 4.5 3 4.5"/>', Household: '<path d="M3 4h2.5l2.2 11h10.8l2-8H6.4"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>', Bills: '<path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>', Transport: '<path d="M4.5 16.5v-5L6.7 6h10.6l2.2 5.5v5"/><path d="M3.5 16.5h17M7 19.5v-3M17 19.5v-3M4.5 11.5h15"/><circle cx="8" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/>', Care: '<path d="M12 20s-7.5-4.6-7.5-10.3A4.2 4.2 0 0112 7.2a4.2 4.2 0 017.5 2.5C19.5 15.4 12 20 12 20z"/>' };
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function dayHead(iso) {
   const t = today(), y = new Date(t + "T00:00:00"); y.setDate(y.getDate() - 1);
