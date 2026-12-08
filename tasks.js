@@ -64,7 +64,7 @@ const ms = (t) => (t && t.toMillis ? t.toMillis() : Date.now());
 function sectionOf(t, td) { if (t.done) return "done"; if (!t.due || t.due === td) return "today"; return t.due < td ? "over" : "soon"; }
 function nextDue(from, rep) { return rep === "daily" ? addDays(from, 1) : rep === "weekly" ? addDays(from, 7) : addMonths(from, 1); }
 
-const WAVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V6a2 2 0 014 0v5M11 11V4a2 2 0 014 0v7M15 11V7a2 2 0 014 0v6a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2-4a2 2 0 013-2l2 2"/></svg>';
+const WAVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V6.5a1.6 1.6 0 013.2 0V11M11.2 11V5a1.6 1.6 0 013.2 0v6M14.4 11V7a1.6 1.6 0 013.2 0v6.5a6.5 6.5 0 01-6.5 6.5h-.6a5.6 5.6 0 01-4.8-2.7l-2.1-3.6a1.6 1.6 0 012.6-1.8L8 13.5"/></svg>';
 function rowHtml(t, td) {
   const done = !!t.done, rep = t.rep && t.rep !== "once";
   const who = PEOPLE[t.who] ? PEOPLE[t.who].name : "";
