@@ -58,7 +58,12 @@ if (!document.getElementById("plans-css")) {
 .wn{display:flex;align-items:center;gap:8px;margin-bottom:6px}.wn b{font-size:14px}.wp{margin-top:12px}.wp .meta{margin-top:6px}
 .st{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--c);background:var(--card);padding:6px 12px;border-radius:999px;font-size:14px}.st svg{width:16px;height:16px}
 .wide .pw{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.hw .wts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}.hw .wt{border-radius:18px;padding:14px 10px;text-align:center;background:color-mix(in srgb,var(--c) 13%,transparent);min-width:0}.hw .wbi{width:46px;height:46px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;background:var(--c);color:#fff}.hw .wbi svg{width:24px;height:24px}.hw .who{font-size:12px;color:var(--mu)}.hw .wsn{font:600 19px Fraunces,Georgia,serif;color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hw .wt .meta{font-size:12px;margin-top:2px;overflow-wrap:anywhere}
+.hw .wts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}.hw .wt{border-radius:20px;padding:16px 10px;text-align:center;min-width:0}
+.wpw{position:relative;display:inline-block;width:64px;height:64px;margin:0 auto 10px;border-radius:50%}.wpw.akmal{--rc:var(--ca)}.wpw.mawa{--rc:var(--cm)}
+.av.wph{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 22px 'DM Sans',sans-serif;border:0;box-shadow:0 0 0 2.5px var(--rc),0 6px 14px -6px var(--rc);background-size:cover!important;background-position:center!important}
+.wst{position:absolute;right:-3px;bottom:-3px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--tx);box-shadow:0 0 0 2px var(--bg),0 2px 6px rgba(0,0,0,.15)}.wst svg{width:15px;height:15px;stroke-width:1.5}
+.hw .who{font-size:13px;color:var(--mu)}.hw .wsn{font:600 22px/1.15 Fraunces,Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hw .pA .wsn{color:color-mix(in srgb,var(--ca) 70%,#16323a)}.hw .pM .wsn{color:color-mix(in srgb,var(--cm) 75%,#16323a)}
+:root[data-theme=dark] .hw .pA .wsn{color:color-mix(in srgb,var(--ca) 80%,#fff)}:root[data-theme=dark] .hw .pM .wsn{color:color-mix(in srgb,var(--cm) 80%,#fff)}.hw .wt .meta{font-size:12px;margin-top:2px;overflow-wrap:anywhere}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.duo>div{display:contents}.duo .card{margin:0;padding:14px;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
 .cal .dn{font-size:12px;color:var(--mu);padding:4px 0}
@@ -67,7 +72,7 @@ if (!document.getElementById("plans-css")) {
 .cd em{display:flex}.cd em svg{width:12px;height:12px}
 .lines{display:flex;flex-direction:column;gap:2px;width:78%;margin-top:2px}.lines i{display:block;height:3px;border-radius:2px}.lines i.a{background:var(--hb)}.lines i.m{background:var(--wf)}
 .lk{display:inline-block;width:18px;height:3px;border-radius:2px;margin-inline-end:6px;vertical-align:middle}
-#pw{--ca:#1fa5b8;--ca2:#7fe0e6;--cm:#e0708a;--cm2:#ffc2b0;--cbv:#7a68f0;--cb2:#c3b5ff}:root[data-theme=dark] #pw{--ca:#5fd6e3;--ca2:#2a8f9e;--cm:#ff9fb2;--cm2:#b85a6e;--cbv:#a99cff;--cb2:#5a4bc4}
+#pw,:root{--ca:#1fa5b8;--ca2:#7fe0e6;--cm:#e0708a;--cm2:#ffc2b0;--cbv:#7a68f0;--cb2:#c3b5ff}:root[data-theme=dark],:root[data-theme=dark] #pw{--ca:#5fd6e3;--ca2:#2a8f9e;--cm:#ff9fb2;--cm2:#b85a6e;--cbv:#a99cff;--cb2:#5a4bc4}
 .cw{position:relative;aspect-ratio:1;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:500 14px 'DM Sans',sans-serif;color:var(--tx);background:linear-gradient(160deg,var(--gl),rgba(255,255,255,.06));box-shadow:var(--in);margin:1px}
 .cw span{line-height:1.1}.cw .ci{line-height:0;opacity:.8}.cw .ci svg{width:13px;height:13px;stroke-width:1.4}
 .cw.td{font-weight:800;color:var(--nv)}.cw.td::after{content:"";position:absolute;top:5px;left:50%;width:14px;height:3px;margin-left:-7px;border-radius:3px;background:var(--nv)}
@@ -157,7 +162,7 @@ function todayCard(wide) {
     return `<div class="wp"><div class="wn"><span class="av" data-p="${p}" style="background:${avBg(p, c)}">${pics[p] ? "" : p === "akmal" ? "A" : "M"}</span><b>${NAMES[p]}</b></div><span class="st" style="--c:${c}">${svg(SI[s ? s.status : ""] || "star")}${esc(s ? s.status : "Not set")}</span>${s ? (s.auto ? meta("Weekend") : wMeta(s)) : ""}</div>`;
   };
   if (!wide) {
-    const tile = (p) => { const s = statusOn(p, td), c = OC[p], x = s ? (s.auto ? meta("Weekend") : wMeta(s)) : ""; return `<div class="wt" style="--c:${c}"><div class="wbi">${svg(SI[s ? s.status : ""] || "star")}</div><div class="who">${NAMES[p]}</div><div class="wsn">${esc(s ? s.status : "Not set")}</div>${x}</div>`; };
+    const tile = (p) => { const s = statusOn(p, td), x = s ? (s.auto ? meta("Weekend") : wMeta(s)) : ""; return `<div class="wt ${p === "akmal" ? "pA" : "pM"}"><span class="wpw ${p}"><span class="av wph" data-p="${p}" style="background:${avBg(p, p === "akmal" ? "var(--ca)" : "var(--cm)")}">${pics[p] ? "" : p === "akmal" ? "A" : "M"}</span><span class="wst">${svg(SI[s ? s.status : ""] || "star")}</span></span><div class="who">${NAMES[p]}</div><div class="wsn">${esc(s ? s.status : "Not set")}</div>${x}</div>`; };
     return `<div class="card hw"><div class="ch"><b>Work today</b><button class="ico" style="width:32px;height:32px" data-upd aria-label="Update work status">${svg("edit")}</button></div><div class="meta">${esc(dayLabel(td))}</div><div class="wts">${tile("akmal")}${tile("mawa")}</div></div>`;
   }
   return `<div class="card ${wide ? "wide" : ""}"><div class="ch"><b>Work today</b><button class="ico" style="width:32px;height:32px" data-upd aria-label="Update work status">${svg("edit")}</button></div>${wide ? `<div class="meta">${esc(dayLabel(td))}</div>` : ""}<div class="pw">${blk("akmal")}${blk("mawa")}</div></div>`;
@@ -184,7 +189,7 @@ function workHtml() {
   const td = today(), up = work.filter((w) => w.from > td).sort((a, b) => (a.from < b.from ? -1 : 1));
   let h = todayCard(false) + "<h2>Upcoming work</h2>";
   if (!up.length) return h + '<div class="card"><p class="muted">No plans yet. Tap + to add a trip or seminar.</p></div>';
-  return h + `<div class="dts">${up.map((w) => { const c = OC[w.who] || OC.both, d = new Date(w.from + "T00:00:00"); return `<div class="card dc" data-item="${esc(w.id)}" data-t="${esc(w.status + (w.place ? " · " + w.place : ""))}" data-s="${esc([range(w), NAMES[w.who]].filter(Boolean).join(" · "))}">${dBox(w.from, c)}<b class="dn">${esc(w.status)}</b><span class="meta">${esc([w.place, w.until && w.until !== w.from ? "until " + short(w.until) : WD3[d.getDay()]].filter(Boolean).join(" · "))}</span><div style="margin-top:8px">${whoTag(w.who)}</div></div>`; }).join("")}</div><div class="hint">Tap a plan to edit or remove</div>`;
+  return h + `<div class="card" style="padding:4px 16px">${up.map((w) => { const D = new Date(w.from + "T00:00:00"), wd = WD3[D.getDay()]; return `<div class="swc" data-id="${esc(w.id)}"><div class="mi2"><span class="dbx ${wCls(w.who)}"><b>${D.getDate()}</b><small>${wd.toUpperCase()}</small><i class="bdg">${svg(SI[w.status] || "star")}</i></span><div class="t"><b>${esc(w.status + (w.place ? " · " + w.place : ""))}</b><span class="meta">${esc([wd + ", " + short(w.from) + (w.until && w.until !== w.from ? " – " + short(w.until) : ""), w.time, w.detail].filter(Boolean).join(" · "))}</span></div><span class="wn">${esc(NAMES[w.who] || "Both")}</span></div></div>`; }).join("")}</div><div class="hint">Double tap to edit · Swipe left to remove</div>`;
 }
 
 /* ---- calendar ---- */
